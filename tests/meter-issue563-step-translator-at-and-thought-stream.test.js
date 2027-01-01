@@ -1450,3 +1450,183 @@ test('PR: l2CacheLimit option overrides default persisted cap cleanly', async (t
   const persisted = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
   assert.equal(Object.keys(persisted.entries).length, 100);
 });
+
+test('PR: AT_TRANSLATE_CLIENTS fallback to dict-chrome-ex when client=at hits 429 on all available hosts', async (t) => {
+  assert.equal(stepTranslator.AT_PRIMARY_CLIENT, 'at');
+  assert.equal(stepTranslator.AT_FALLBACK_CLIENT, 'dict-chrome-ex');
+  assert.deepEqual(stepTranslator.AT_TRANSLATE_CLIENTS, ['at', 'dict-chrome-ex']);
+  assert.equal(Object.isFrozen(stepTranslator.AT_TRANSLATE_CLIENTS), true);
+
+  stepTranslator.clearWorkStepsTranslationCacheForTest();
+  t.after(() => stepTranslator.clearWorkStepsTranslationCacheForTest());
+
+  let fakeNow = 1_900_000_000_000;
+  let atMode = '429';
+  const calls = [];
+
+  const mockFetch = async (urlStr, init = {}) => {
+    const u = new URL(urlStr);
+    const client = u.searchParams.get('client');
+    calls.push({ host: u.hostname, client, pathname: u.pathname, method: init.method });
+    if (client === 'at' && atMode === '429') {
+      return {
+        ok: false,
+        status: 429,
+        async text() {
+          return 'Too Many Requests';
+        }
+      };
+    }
+    if (client === 'at' || client === 'dict-chrome-ex') {
+      const qList = parseRepeatedFormQuery(init.body);
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify(qList.map((q) => `[${client}]译:${q}`));
+        }
+      };
+    }
+    return {
+      ok: false,
+      status: 429,
+      async text() {
+        return 'GTX rate limited';
+      }
+    };
+  };
+
+  const firstInputs = [
+    'Inspect proxy routing in lib/meter-step-translator.js',
+    'Verify fallback translation for package.json'
+  ];
+  const r1 = await stepTranslator.translateWorkStepsBatchAsync(
+    { texts: firstInputs, targetLang: 'zh-CN' },
+    { fetch: mockFetch, disableDiskCache: true, now: () => fakeNow }
+  );
+  assert.equal(r1.ok, true);
+  assert.equal(r1.source, 'gtx');
+  assert.equal(r1.translations[firstInputs[0]].includes('[dict-chrome-ex]'), true);
+  assert.equal(
+    r1.translations[firstInputs[0]].includes('lib/meter-step-translator.js'),
+    true
+  );
+  assert.equal(r1.translations[firstInputs[1]].includes('package.json'), true);
+  assert.deepEqual(
+    calls.map((c) => c.client),
+    ['at', 'at', 'dict-chrome-ex']
+  );
+
+  const state1 = stepTranslator.getGoogleTranslateHostCooldownState({ now: () => fakeNow });
+  assert.equal(state1.atClientCooldown.active, true);
+  assert.equal(state1.atClientCooldown.remainingMs, 30 * 1000);
+  assert.equal(state1.atClientCooldown.strikes, 1);
+  assert.equal(state1.cooldowns['translate.google.com'].active, false);
+  assert.equal(state1.cooldowns['translate.googleapis.com'].active, false);
+
+  calls.length = 0;
+  fakeNow += 10 * 1000;
+  const secondInput = 'Second batch reuses dict-chrome-ex directly during at client cooldown';
+  const r2 = await stepTranslator.translateWorkStepsBatchAsync(
+    { texts: [secondInput], targetLang: 'zh-CN' },
+    { fetch: mockFetch, disableDiskCache: true, now: () => fakeNow }
+  );
+  assert.equal(r2.ok, true);
+  assert.deepEqual(
+    calls.map((c) => c.client),
+    ['dict-chrome-ex']
+  );
+
+  calls.length = 0;
+  fakeNow += 25 * 1000;
+  const thirdInput = 'Third batch probes client=at after cooldown expiry and escalates backoff';
+  const r3 = await stepTranslator.translateWorkStepsBatchAsync(
+    { texts: [thirdInput], targetLang: 'zh-CN' },
+    { fetch: mockFetch, disableDiskCache: true, now: () => fakeNow }
+  );
+  assert.equal(r3.ok, true);
+  assert.deepEqual(
+    calls.map((c) => c.client),
+    ['at', 'at', 'dict-chrome-ex']
+  );
+  const state3 = stepTranslator.getGoogleTranslateHostCooldownState({ now: () => fakeNow });
+  assert.equal(state3.atClientCooldown.active, true);
+  assert.equal(state3.atClientCooldown.remainingMs, 90 * 1000);
+  assert.equal(state3.atClientCooldown.strikes, 2);
+
+  calls.length = 0;
+  atMode = 'ok';
+  const fourthInput = 'Proxy change clears atClientCooldown and restores primary client=at';
+  const r4 = await stepTranslator.translateWorkStepsBatchAsync(
+    { texts: [fourthInput], targetLang: 'zh-CN' },
+    {
+      fetch: mockFetch,
+      disableDiskCache: true,
+      proxySettings: { enabled: true, proxyUrl: 'http://127.0.0.1:19999' },
+      now: () => fakeNow
+    }
+  );
+  assert.equal(r4.ok, true);
+  assert.deepEqual(
+    calls.map((c) => c.client),
+    ['at']
+  );
+  const state4 = stepTranslator.getGoogleTranslateHostCooldownState({ now: () => fakeNow });
+  assert.equal(state4.atClientCooldown.active, false);
+  assert.equal(state4.atClientCooldown.strikes, 0);
+});
+
+test('PR: dict-chrome-ex fallback cools each host once on dual-client 429 and respects disableAtClientFallback', async (t) => {
+  stepTranslator.clearWorkStepsTranslationCacheForTest();
+  t.after(() => stepTranslator.clearWorkStepsTranslationCacheForTest());
+
+  const fakeNow = 1_900_100_000_000;
+  const calls = [];
+  const all429Fetch = async (urlStr) => {
+    const u = new URL(urlStr);
+    calls.push({ host: u.hostname, client: u.searchParams.get('client') });
+    return {
+      ok: false,
+      status: 429,
+      async text() {
+        return 'Too Many Requests';
+      }
+    };
+  };
+
+  const r1 = await stepTranslator.translateWorkStepsBatchAsync(
+    { texts: ['Both primary and fallback AT clients return 429'], targetLang: 'zh-CN' },
+    { fetch: all429Fetch, disableDiskCache: true, allowCloudCode: false, now: () => fakeNow }
+  );
+  assert.equal(r1.ok, false);
+  assert.equal(r1.source, 'unavailable');
+  assert.deepEqual(
+    calls.map((c) => c.client),
+    ['at', 'at', 'dict-chrome-ex', 'dict-chrome-ex']
+  );
+  const state1 = stepTranslator.getGoogleTranslateHostCooldownState({ now: () => fakeNow });
+  assert.equal(state1.cooldowns['translate.google.com'].active, true);
+  assert.equal(state1.cooldowns['translate.google.com'].strikes, 1);
+  assert.equal(state1.cooldowns['translate.google.com'].remainingMs, 30 * 1000);
+  assert.equal(state1.cooldowns['translate.googleapis.com'].active, true);
+  assert.equal(state1.cooldowns['translate.googleapis.com'].strikes, 1);
+  assert.equal(state1.cooldowns['translate.googleapis.com'].remainingMs, 30 * 1000);
+
+  stepTranslator.clearWorkStepsTranslationCacheForTest();
+  calls.length = 0;
+  const r2 = await stepTranslator.translateWorkStepsBatchAsync(
+    { texts: ['Opt out of dict-chrome-ex fallback explicitly'], targetLang: 'zh-CN' },
+    {
+      fetch: all429Fetch,
+      disableDiskCache: true,
+      disableAtClientFallback: true,
+      allowCloudCode: false,
+      now: () => fakeNow
+    }
+  );
+  assert.equal(r2.ok, false);
+  assert.deepEqual(
+    calls.map((c) => c.client),
+    ['at', 'at']
+  );
+});
