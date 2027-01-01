@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "TIDAK memutus chat AI atau sub-agen latar belakang yang berjalan; riwayat, draf, dan file workspace tetap utuh.",
   "contextMenuHub.rescueSidePanelsApply": "Konfirmasi Reset Panel",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Penyelamatan Macet: Restart panas server bahasa",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Penyelamatan Macet: Reset memori panel samping saja"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Penyelamatan Macet: Reset memori panel samping saja",
+  "composerDrafts.quoteTrigger": "Kutip & Komentari",
+  "composerDrafts.quotePlaceholder": "Tulis komentar atau catatan revisi… — Enter untuk menyisipkan, Shift+Enter untuk baris baru",
+  "composerDrafts.quoteInsertBtn": "Tambahkan ke Input"
 }

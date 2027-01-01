@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "ไม่ขัดจังหวะแชต AI หรือเอเจนต์ย่อยพื้นหลังที่กำลังทำงาน ประวัติแชต ร่างข้อความ และไฟล์งานยังคงเดิม",
   "contextMenuHub.rescueSidePanelsApply": "ยืนยันล้างแผงด้านข้าง",
   "cmdPalette.cmd_rescue_hot_restart_ls": "กู้คืนอาการค้าง: รีสตาร์ทเซิร์ฟเวอร์ภาษาแบบด่วน",
-  "cmdPalette.cmd_rescue_reset_side_panels": "กู้คืนอาการค้าง: ล้างเฉพาะหน่วยความจำแผงด้านข้าง"
+  "cmdPalette.cmd_rescue_reset_side_panels": "กู้คืนอาการค้าง: ล้างเฉพาะหน่วยความจำแผงด้านข้าง",
+  "composerDrafts.quoteTrigger": "อ้างอิงและแสดงความเห็น",
+  "composerDrafts.quotePlaceholder": "พิมพ์ความคิดเห็นหรือข้อเสนอแนะแก้ไข… — Enter เพื่อแทรก, Shift+Enter เพื่อขึ้นบรรทัดใหม่",
+  "composerDrafts.quoteInsertBtn": "เพิ่มลงในช่องข้อความ"
 }

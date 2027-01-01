@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "Onderbreekt GEEN actieve AI-chats of achtergrond-subagents; geschiedenis, concepten en workspace-bestanden blijven onaangeroerd.",
   "contextMenuHub.rescueSidePanelsApply": "Reset bevestigen",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Vastloop-hulp: Taalserver warm herstarten",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Vastloop-hulp: Alleen zijpaneelgeheugen resetten"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Vastloop-hulp: Alleen zijpaneelgeheugen resetten",
+  "composerDrafts.quoteTrigger": "Citeren & reageren",
+  "composerDrafts.quotePlaceholder": "Voeg je opmerking of wijzigingsvoorstel toe… — Enter om in te voegen, Shift+Enter voor nieuwe regel",
+  "composerDrafts.quoteInsertBtn": "Aan invoer toevoegen"
 }

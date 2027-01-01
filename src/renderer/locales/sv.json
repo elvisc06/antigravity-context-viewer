@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "Avbryter INTE pågående AI-chattar eller bakgrundsunderagenter; chatthistorik, utkast och arbetsytefiler förblir orörda.",
   "contextMenuHub.rescueSidePanelsApply": "Bekräfta panelåterställning",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Hängningsräddning: Varmstarta språkserver",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Hängningsräddning: Återställ bara sidopanelminne"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Hängningsräddning: Återställ bara sidopanelminne",
+  "composerDrafts.quoteTrigger": "Citera och kommentera",
+  "composerDrafts.quotePlaceholder": "Skriv din kommentar eller ändringsnotering… — Enter infogar, Shift+Enter ny rad",
+  "composerDrafts.quoteInsertBtn": "Lägg till i inmatning"
 }

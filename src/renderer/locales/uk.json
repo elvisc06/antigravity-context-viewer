@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "НЕ перериває запущені чати ШІ та фонові субагенти; історія, чернетки й файли проєкту залишаються недоторканими.",
   "contextMenuHub.rescueSidePanelsApply": "Підтвердити скидання панелей",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Порятунок від зависань: Гарячий перезапуск мовного сервера",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Порятунок від зависань: Скинути лише пам’ять бічних панелей"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Порятунок від зависань: Скинути лише пам’ять бічних панелей",
+  "composerDrafts.quoteTrigger": "Цитувати й коментувати",
+  "composerDrafts.quotePlaceholder": "Введіть коментар або зауваження до фрагмента… — Enter — вставити, Shift+Enter — новий рядок",
+  "composerDrafts.quoteInsertBtn": "Додати в поле вводу"
 }

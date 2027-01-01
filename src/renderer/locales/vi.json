@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "KHÔNG ngắt các phiên chat AI hay tác tử con đang chạy; lịch sử chat, bản nháp và tệp không gian làm việc giữ nguyên.",
   "contextMenuHub.rescueSidePanelsApply": "Xác nhận đặt lại thanh bên",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Cứu hộ treo: Khởi động nóng máy chủ ngôn ngữ",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Cứu hộ treo: Chỉ xóa bộ nhớ thanh bên"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Cứu hộ treo: Chỉ xóa bộ nhớ thanh bên",
+  "composerDrafts.quoteTrigger": "Trích dẫn & bình luận",
+  "composerDrafts.quotePlaceholder": "Nhập nhận xét hoặc góp ý chỉnh sửa… — Enter để chèn, Shift+Enter để xuống dòng",
+  "composerDrafts.quoteInsertBtn": "Thêm vào ô nhập"
 }

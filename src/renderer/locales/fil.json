@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "HINDI nakakaabala sa tumatakbong AI chat o background subagent; nananatiling ligtas ang chat history, draft, at mga workspace file.",
   "contextMenuHub.rescueSidePanelsApply": "Kumpirmahin ang Pag-reset",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Pagsagip sa Pag-hang: I-hot-restart ang language server",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Pagsagip sa Pag-hang: I-reset lang ang memorya ng side panel"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Pagsagip sa Pag-hang: I-reset lang ang memorya ng side panel",
+  "composerDrafts.quoteTrigger": "I-quote at Magkomento",
+  "composerDrafts.quotePlaceholder": "Ilagay ang iyong komento o mungkahi… — Enter para idagdag, Shift+Enter para sa bagong linya",
+  "composerDrafts.quoteInsertBtn": "Idagdag sa Input"
 }

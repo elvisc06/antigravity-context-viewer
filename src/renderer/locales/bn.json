@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "চলমান AI চ্যাট বা ব্যাকগ্রাউন্ড সাব-এজেন্ট থামায় না; ইতিহাস, খসড়া ও ওয়ার্কস্পেস ফাইল অক্ষত থাকে।",
   "contextMenuHub.rescueSidePanelsApply": "প্যানেল রিসেট নিশ্চিত করুন",
   "cmdPalette.cmd_rescue_hot_restart_ls": "আটকে যাওয়া উদ্ধার: ভাষা সার্ভার হট-রিস্টার্ট",
-  "cmdPalette.cmd_rescue_reset_side_panels": "আটকে যাওয়া উদ্ধার: শুধু সাইড প্যানেল মেমরি রিসেট"
+  "cmdPalette.cmd_rescue_reset_side_panels": "আটকে যাওয়া উদ্ধার: শুধু সাইড প্যানেল মেমরি রিসেট",
+  "composerDrafts.quoteTrigger": "উদ্ধৃতি ও মন্তব্য",
+  "composerDrafts.quotePlaceholder": "আপনার মন্তব্য বা সংশোধনের নোট লিখুন… — যুক্ত করতে Enter, নতুন লাইনের জন্য Shift+Enter",
+  "composerDrafts.quoteInsertBtn": "ইনপুটে যোগ করুন"
 }

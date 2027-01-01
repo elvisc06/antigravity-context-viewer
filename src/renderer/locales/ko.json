@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "실행 중인 AI 대화나 백그라운드 하위 에이전트를 중단하지 않으며 대화 기록, 초안, 작업 공간 파일은 그대로 유지됩니다.",
   "contextMenuHub.rescueSidePanelsApply": "패널 초기화 확인",
   "cmdPalette.cmd_rescue_hot_restart_ls": "멈춤 복구: 언어 서비스 핫 재시작",
-  "cmdPalette.cmd_rescue_reset_side_panels": "멈춤 복구: 사이드 패널 기억만 초기화"
+  "cmdPalette.cmd_rescue_reset_side_panels": "멈춤 복구: 사이드 패널 기억만 초기화",
+  "composerDrafts.quoteTrigger": "인용 및 코멘트",
+  "composerDrafts.quotePlaceholder": "이 부분에 대한 의견이나 수정 요청을 입력하세요… — Enter 삽입, Shift+Enter 줄바꿈",
+  "composerDrafts.quoteInsertBtn": "입력창에 추가"
 }

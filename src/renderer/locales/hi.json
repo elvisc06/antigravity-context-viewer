@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "चल रही AI चैट या बैकग्राउंड सब-एजेंट को नहीं रोकता; चैट इतिहास, ड्राफ़्ट और वर्कस्पेस फ़ाइलें सुरक्षित रहती हैं।",
   "contextMenuHub.rescueSidePanelsApply": "पैनल रीसेट की पुष्टि करें",
   "cmdPalette.cmd_rescue_hot_restart_ls": "अटकाव बचाव: भाषा सर्वर हॉट-रीस्टार्ट",
-  "cmdPalette.cmd_rescue_reset_side_panels": "अटकाव बचाव: केवल साइड पैनल मेमोरी रीसेट करें"
+  "cmdPalette.cmd_rescue_reset_side_panels": "अटकाव बचाव: केवल साइड पैनल मेमोरी रीसेट करें",
+  "composerDrafts.quoteTrigger": "उद्धरण और टिप्पणी",
+  "composerDrafts.quotePlaceholder": "अपनी टिप्पणी या संशोधन सुझाव लिखें… — जोड़ने के लिए Enter, नई पंक्ति के लिए Shift+Enter",
+  "composerDrafts.quoteInsertBtn": "इनपुट में जोड़ें"
 }

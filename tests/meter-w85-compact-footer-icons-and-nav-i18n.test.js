@@ -1517,7 +1517,24 @@ test(
           hostLocale: window.__W85_HOST_I18N__.locale
         };
 
-        return { afterEn, afterJa, afterAr, afterHostKo, duringDisabledMendel, afterMendelEnabled };
+        window.__W85_HOST_I18N__.locale = 'en';
+        window.__W85_HOST_I18N__.preference = 'auto';
+        window.__W85_HOST_I18N__.notify();
+        await new Promise((r) => setTimeout(r, 80));
+        const afterMidSessionDropHeal = {
+          pluginLang: window.__AGContextMeter.getPanelLanguage(),
+          hostLocale: window.__W85_HOST_I18N__.locale
+        };
+
+        return {
+          afterEn,
+          afterJa,
+          afterAr,
+          afterHostKo,
+          duringDisabledMendel,
+          afterMendelEnabled,
+          afterMidSessionDropHeal
+        };
       })()`);
 
       assert.equal(res.afterEn.pluginLang, 'en');
@@ -1560,6 +1577,12 @@ test(
         res.afterMendelEnabled.hostLocale,
         'zh-CN',
         'Deferred pending host client sync must apply zh-CN immediately once Mendel enables host i18n'
+      );
+      assert.equal(res.afterMidSessionDropHeal.pluginLang, 'zh-CN');
+      assert.equal(
+        res.afterMidSessionDropHeal.hostLocale,
+        'zh-CN',
+        'Unsolicited mid-session host reset to en must auto-heal official host locale back to explicit zh-CN'
       );
     });
   }

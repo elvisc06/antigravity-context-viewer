@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "ක්‍රියාත්මක AI සංවාද හෝ පසුබිම් උප-නියෝජිතයන් බාධා නොකරයි; සංවාද ඉතිහාසය, කෙටුම්පත් සහ වැඩබිම් ගොනු නොවෙනස්ව පවතී.",
   "contextMenuHub.rescueSidePanelsApply": "පැනල් යළි සැකසීම තහවුරු කරන්න",
   "cmdPalette.cmd_rescue_hot_restart_ls": "හිරවීම් මුදාගැනීම: භාෂා සේවාදායකය ක්ෂණිකව යළි අරඹන්න",
-  "cmdPalette.cmd_rescue_reset_side_panels": "හිරවීම් මුදාගැනීම: පැති පැනල් මතකය පමණක් යළි සකසන්න"
+  "cmdPalette.cmd_rescue_reset_side_panels": "හිරවීම් මුදාගැනීම: පැති පැනල් මතකය පමණක් යළි සකසන්න",
+  "composerDrafts.quoteTrigger": "උපුටා දක්වා අදහස් දක්වන්න",
+  "composerDrafts.quotePlaceholder": "ඔබගේ අදහස හෝ සංශෝධන සටහන ලියන්න… — ඇතුළත් කිරීමට Enter, නව පේළියකට Shift+Enter",
+  "composerDrafts.quoteInsertBtn": "ආදානයට එක් කරන්න"
 }

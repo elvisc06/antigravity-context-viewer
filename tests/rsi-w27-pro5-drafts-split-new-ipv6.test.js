@@ -702,3 +702,41 @@ test('R27-08 resolveHttpBase: 优先校验复用合法本地回环 origin/httpBa
   assert.equal(rejRes.code, 'BRIDGE_UNAVAILABLE');
   assert.equal(rejectCalls.length, 0);
 });
+
+test('R27-09 Side-question isolation, native quote chip backup, and T3-style Quote & Comment insertion', () => {
+  const doc = createMiniDocument({ location: { pathname: '/c/11111111-2222-4333-8444-555555555555', search: '' } });
+  const convView = doc.createElement('div');
+  convView.setAttribute('data-testid', 'conversation-view');
+  const mainSurface = doc.createElement('div');
+  mainSurface.className = 'surface-composer';
+  const nativeQuoteChip = doc.createElement('div');
+  nativeQuoteChip.setAttribute('data-testid', 'composer-context-quote');
+  nativeQuoteChip.textContent = '❝ 是不是 5GHz Wi-Fi 躲避雷达 (DFS) 导致断流 ×';
+  const mainEditor = doc.createElement('textarea');
+  mainSurface.appendChild(nativeQuoteChip);
+  mainSurface.appendChild(mainEditor);
+  convView.appendChild(mainSurface);
+
+  const sideTab = doc.createElement('div');
+  sideTab.setAttribute('data-testid', 'side-question-tab-conversation');
+  const sideSurface = doc.createElement('div');
+  sideSurface.className = 'surface-composer';
+  const sideEditor = doc.createElement('textarea');
+  sideSurface.appendChild(sideEditor);
+  sideTab.appendChild(sideSurface);
+  doc.body.appendChild(convView);
+  doc.body.appendChild(sideTab);
+
+  assert.equal(AGComposerDrafts.isManagedComposerEditor(mainEditor), true);
+  assert.equal(AGComposerDrafts.isManagedComposerEditor(sideEditor), false);
+  assert.deepEqual(AGComposerDrafts.extractNativeComposerQuoteLines(mainEditor), ['是不是 5GHz Wi-Fi 躲避雷达 (DFS) 导致断流']);
+  const expectedQuotedDraft = '> 是不是 5GHz Wi-Fi 躲避雷达 (DFS) 导致断流\n\n帮我查一下路由器日志';
+  assert.equal(AGComposerDrafts.composeDraftTextWithQuotes(mainEditor, '帮我查一下路由器日志'), expectedQuotedDraft);
+  assert.equal(AGComposerDrafts.composeDraftTextWithQuotes(mainEditor, expectedQuotedDraft), expectedQuotedDraft);
+
+  const block1 = AGComposerDrafts.formatQuoteCommentMarkdown('建议使用 12 秒固定超时', '这里改成首次超时自动快速重试一次');
+  const block2 = AGComposerDrafts.formatQuoteCommentMarkdown('侧面提问共用主对话草稿池', '把侧面提问彻底隔离出待发保险箱');
+  assert.equal(AGComposerDrafts.insertOrAppendComposerBlock(mainEditor, block1, { document: doc }).ok, true);
+  assert.equal(AGComposerDrafts.insertOrAppendComposerBlock(mainEditor, block2, { document: doc }).ok, true);
+  assert.equal(mainEditor.value, `${block1}\n\n${block2}`);
+});

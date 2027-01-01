@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "EI keskeytä käynnissä olevia AI-chatteja tai tausta-aliagentteja; chathistoria, luonnokset ja työtilan tiedostot säilyvät koskemattomina.",
   "contextMenuHub.rescueSidePanelsApply": "Vahvista paneelien nollaus",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Jumiutumisen pelastus: Kuumakäynnistä kielipalvelin",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Jumiutumisen pelastus: Nollaa vain sivupaneelimuisti"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Jumiutumisen pelastus: Nollaa vain sivupaneelimuisti",
+  "composerDrafts.quoteTrigger": "Lainaa ja kommentoi",
+  "composerDrafts.quotePlaceholder": "Kirjoita kommentti tai muutosehdotus… — Enter lisää, Shift+Enter rivinvaihto",
+  "composerDrafts.quoteInsertBtn": "Lisää syötteeseen"
 }

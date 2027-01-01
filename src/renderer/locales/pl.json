@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "NIE przerywa uruchomionych czatów AI ani podagentów w tle; historia, szkice i pliki projektu pozostają nienaruszone.",
   "contextMenuHub.rescueSidePanelsApply": "Potwierdź reset paneli",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Ratunek przy zawieszeniu: Gorący restart serwera języka",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Ratunek przy zawieszeniu: Resetuj tylko pamięć paneli bocznych"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Ratunek przy zawieszeniu: Resetuj tylko pamięć paneli bocznych",
+  "composerDrafts.quoteTrigger": "Cytuj i skomentuj",
+  "composerDrafts.quotePlaceholder": "Wpisz komentarz lub uwagę do poprawki… — Enter wstawia, Shift+Enter nowa linia",
+  "composerDrafts.quoteInsertBtn": "Dodaj do pola wpisu"
 }

@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "Avbryter IKKE kjørende AI-chatter eller underagenter; chathistorikk, utkast og arbeidsområdefiler forblir urørt.",
   "contextMenuHub.rescueSidePanelsApply": "Bekreft panelreset",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Heng-redning: Varm-omstart språkserver",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Heng-redning: Tilbakestill kun sidepanelminne"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Heng-redning: Tilbakestill kun sidepanelminne",
+  "composerDrafts.quoteTrigger": "Siter og kommenter",
+  "composerDrafts.quotePlaceholder": "Skriv kommentar eller endringsforslag… — Enter for å sette inn, Shift+Enter for ny linje",
+  "composerDrafts.quoteInsertBtn": "Legg til i feltet"
 }

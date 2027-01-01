@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "Ishlayotgan AI chatlari yoki fondagi subagentlarni UZMAYDI; chat tarixi, qoralamalar va ish maydoni fayllari o‘zgarmaydi.",
   "contextMenuHub.rescueSidePanelsApply": "Tozalashni tasdiqlash",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Qotib qolishdan qutqarish: Til serverini tezkor qayta ishga tushirish",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Qotib qolishdan qutqarish: Faqat yon panel xotirasini tozalash"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Qotib qolishdan qutqarish: Faqat yon panel xotirasini tozalash",
+  "composerDrafts.quoteTrigger": "Iqtibos va izoh",
+  "composerDrafts.quotePlaceholder": "Izoh yoki tahrir taklifini yozing… — Qo‘shish uchun Enter, yangi qator uchun Shift+Enter",
+  "composerDrafts.quoteInsertBtn": "Kiritish maydoniga qo‘shish"
 }

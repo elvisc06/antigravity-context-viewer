@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "NÃO interrompe chats de IA nem subagentes em segundo plano; histórico, rascunhos e arquivos do workspace permanecem intactos.",
   "contextMenuHub.rescueSidePanelsApply": "Confirmar redefinição",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Resgate de travamento: Reiniciar servidor de linguagem a quente",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Resgate de travamento: Redefinir apenas memória dos painéis laterais"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Resgate de travamento: Redefinir apenas memória dos painéis laterais",
+  "composerDrafts.quoteTrigger": "Citar e comentar",
+  "composerDrafts.quotePlaceholder": "Digite seu comentário ou sugestão de ajuste… — Enter para inserir, Shift+Enter para nova linha",
+  "composerDrafts.quoteInsertBtn": "Adicionar ao campo"
 }

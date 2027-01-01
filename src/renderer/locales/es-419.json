@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "NO interrumpe chats de IA ni subagentes activos; historial, borradores y archivos del espacio de trabajo siguen intactos.",
   "contextMenuHub.rescueSidePanelsApply": "Confirmar restablecimiento",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Rescate de bloqueos: Reiniciar servidor de lenguaje en caliente",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Rescate de bloqueos: Restablecer solo memoria de paneles laterales"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Rescate de bloqueos: Restablecer solo memoria de paneles laterales",
+  "composerDrafts.quoteTrigger": "Citar y comentar",
+  "composerDrafts.quotePlaceholder": "Escribe tu comentario o sugerencia de cambio… — Enter para insertar, Shift+Enter para nueva línea",
+  "composerDrafts.quoteInsertBtn": "Agregar a la entrada"
 }

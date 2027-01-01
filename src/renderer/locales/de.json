@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "Unterbricht KEINE laufenden KI-Chats oder Subagenten; Chatverlauf, Entwürfe und Arbeitsbereichsdateien bleiben unberührt.",
   "contextMenuHub.rescueSidePanelsApply": "Panel-Reset bestätigen",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Hänger-Rettung: Sprachserver heiß neu starten",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Hänger-Rettung: Nur Seitenpanel-Speicher zurücksetzen"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Hänger-Rettung: Nur Seitenpanel-Speicher zurücksetzen",
+  "composerDrafts.quoteTrigger": "Zitieren & kommentieren",
+  "composerDrafts.quotePlaceholder": "Kommentar oder Änderungshinweis eingeben… — Enter zum Einfügen, Shift+Enter für Zeilenumbruch",
+  "composerDrafts.quoteInsertBtn": "In Eingabe einfügen"
 }

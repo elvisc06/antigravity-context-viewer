@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "لا يقاطع محادثات الذكاء الاصطناعي الجارية ولا الوكلاء الفرعيين؛ يبقى السجل والمسودات وملفات مساحة العمل سليمة.",
   "contextMenuHub.rescueSidePanelsApply": "تأكيد إعادة ضبط الألواح",
   "cmdPalette.cmd_rescue_hot_restart_ls": "إنقاذ التجمّد: إعادة تشغيل خادم اللغة فورًا",
-  "cmdPalette.cmd_rescue_reset_side_panels": "إنقاذ التجمّد: إعادة ضبط ذاكرة الألواح الجانبية فقط"
+  "cmdPalette.cmd_rescue_reset_side_panels": "إنقاذ التجمّد: إعادة ضبط ذاكرة الألواح الجانبية فقط",
+  "composerDrafts.quoteTrigger": "اقتباس وتعليق",
+  "composerDrafts.quotePlaceholder": "اكتب تعليقك أو ملاحظات التعديل… — Enter للإدراج، Shift+Enter لسطر جديد",
+  "composerDrafts.quoteInsertBtn": "إدراج في الإدخال"
 }

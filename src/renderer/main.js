@@ -6257,6 +6257,7 @@
         contextMenuHubCtrl?.getHtmlGuardHost?.(),
         auxFileTabsCtrl?.getBodyHost?.(),
         composerDraftsCtrl?.getBannerHost?.(),
+      composerDraftsCtrl?.getQuoteHost?.(),
         quickSubmitModalCtrl?.getModalElement?.(),
         activePlanEditorPortalHost
       ].filter(Boolean);
@@ -46952,8 +46953,23 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   let lastObservedHostRawLang = '';
   let pendingHostClientSyncLang = '';
   let pendingHostClientSyncResetAuto = false;
+  let lastHostSettingsUserGestureAt = 0, hostLangAutoHealTimestamps = [];
   let hostNativeI18nUnsub = null;
   let subscribedHostNativeI18nCtrl = null;
+
+  function noteHostSettingsUserGesture(ev) {
+    const tgt = ev?.target && ev.target.nodeType === 1 ? ev.target : ev?.target?.parentElement;
+    if (!tgt || typeof tgt.closest !== 'function') return;
+    if (tgt.closest('#ag-context-meter, #ag-cm-host-settings-page, #ag-cm-host-composer-glow-page, [data-ag-hs-page], [data-ag-ws-owned="true"]')) return;
+    if (tgt.closest('[role="dialog"], dialog, .settings-modal-container, [data-testid*="settings" i]')) lastHostSettingsUserGestureAt = Date.now();
+  }
+  if (typeof document?.addEventListener === 'function') {
+    document.addEventListener('pointerdown', noteHostSettingsUserGesture, true);
+    document.addEventListener('keydown', noteHostSettingsUserGesture, true);
+    activeDisposers.add(() => {
+      try { document.removeEventListener('pointerdown', noteHostSettingsUserGesture, true); document.removeEventListener('keydown', noteHostSettingsUserGesture, true); } catch { }
+    });
+  }
 
   function findHostNativeI18nController() {
     const findOpts = arguments.length > 0 ? arguments[0] : null;
@@ -47149,8 +47165,23 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       return;
     }
     const fromNativeHostI18n = Boolean(observeOpts?.fromNativeHostI18n);
-    if (!fromNativeHostI18n && (hasExplicitPanelLanguage || resolveExplicitPanelLanguagePref())) {
+    const explicitActive = Boolean(hasExplicitPanelLanguage || resolveExplicitPanelLanguagePref());
+    if (!fromNativeHostI18n && explicitActive) {
       return;
+    }
+    if (fromNativeHostI18n && explicitActive && (Date.now() - lastHostSettingsUserGestureAt) > 2500) {
+      const activeCtrl = findHostNativeI18nController({ allowDisabled: false });
+      const expectedHostLoc = resolveSupportedHostLocale(currentPanelLanguage, activeCtrl?.supportedLocales, false);
+      const defaultFallbackLoc = resolveSupportedHostLocale('', activeCtrl?.supportedLocales || ['en'], false) || 'en';
+      if (expectedHostLoc && nextHostPanelLang.toLowerCase() === defaultFallbackLoc.toLowerCase() && expectedHostLoc.toLowerCase() !== nextHostPanelLang.toLowerCase()) {
+        const nowHealMs = Date.now();
+        hostLangAutoHealTimestamps = hostLangAutoHealTimestamps.filter((ts) => (nowHealMs - ts) < 15000);
+        if (hostLangAutoHealTimestamps.length < 2) {
+          hostLangAutoHealTimestamps.push(nowHealMs);
+          try { syncHostClientLanguageFromPlugin(currentPanelLanguage); } catch { }
+        }
+        return;
+      }
     }
     if (nextHostPanelLang !== currentPanelLanguage) {
       void applyPanelLanguage(nextHostPanelLang, {

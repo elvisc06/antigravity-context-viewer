@@ -27,7 +27,10 @@
       fileFailed: '未能重新附加。请检查已有附件、保存目录和输入框，或仅恢复文字。',
       fileCheck: '请在发送前核对输入框中的附件。',
       writeFailedToast: '草稿未能保存或删除，请检查保存目录后重试。',
-      restoreSkippedNonEmpty: '输入框已有内容，未覆盖当前文字'
+      restoreSkippedNonEmpty: '输入框已有内容，未覆盖当前文字',
+      quoteTrigger: '引用并评论',
+      quotePlaceholder: '填写对这段话的评价、见解或修改意见，按 Enter 插入，Shift+Enter 换行',
+      quoteInsertBtn: '插入输入框'
     },
     'zh-TW': {
       restoreLabel: '恢復上次未發送草稿',
@@ -54,7 +57,10 @@
       fileFailed: '無法重新附加。請檢查已有附件、儲存目錄與輸入框，或僅復原文字。',
       fileCheck: '傳送前請核對輸入框中的附件。',
       writeFailedToast: '無法儲存或刪除草稿，請檢查儲存目錄後重試。',
-      restoreSkippedNonEmpty: '輸入框已有內容，未覆蓋目前文字'
+      restoreSkippedNonEmpty: '輸入框已有內容，未覆蓋目前文字',
+      quoteTrigger: '引用並評論',
+      quotePlaceholder: '填寫對這段話的評價、見解或修改意見，按 Enter 插入，Shift+Enter 換行',
+      quoteInsertBtn: '插入輸入框'
     },
     en: {
       restoreLabel: 'Restore unsent draft',
@@ -81,7 +87,10 @@
       fileFailed: 'Could not reattach. Check existing files, the folder and the composer, or restore text only.',
       fileCheck: 'Check the attachments in the composer before sending.',
       writeFailedToast: 'Could not save or remove the draft. Check the drafts folder and try again.',
-      restoreSkippedNonEmpty: 'The composer already contains text. Your input was preserved.'
+      restoreSkippedNonEmpty: 'The composer already contains text. Your input was preserved.',
+      quoteTrigger: 'Quote & Comment',
+      quotePlaceholder: 'Add your comment, feedback, or revision note — Enter to insert, Shift+Enter for newline',
+      quoteInsertBtn: 'Add to Input'
     }
   };
 
@@ -734,7 +743,7 @@
   });
 
   const COMPOSER_DRAFTS_TOOL_CARD_OPTIONS = Object.freeze({
-    excludeSideQuestionTab: true,
+    excludeSideQuestionTab: false,
     toolCardTestIdRe: /(?:ask[-_]?question|question[-_]?card|multi[-_]?choice|choice[-_]?card|poll|quiz|approval|permission|tool[-_]?card|tool[-_]?call|tool[-_]?use|mcp[-_]?tool)/i,
     extraStopTestIds: Object.freeze(['agent-input-box']),
     extraStopClasses: Object.freeze(['surface-composer']),
@@ -777,7 +786,7 @@
     if (!el || el.nodeType !== 1 || el.disabled || el.readOnly) return false;
     if (!el.closest?.('.surface-composer, [data-testid="agent-input-box"]')) return false;
     if (el.closest?.(
-      '#ag-context-meter, #ag-cm-host-settings-page, #ag-cm-host-composer-glow-page, [data-ag-hs-page], [data-ag-ws-owned="true"], [role="dialog"], [role="alertdialog"], dialog, [aria-modal="true"], .settings-modal-container, [role="search"], [role="searchbox"], [data-testid*="search"], #composer-status-bar'
+      '#ag-context-meter, #ag-cm-host-settings-page, #ag-cm-host-composer-glow-page, [data-ag-hs-page], [data-ag-ws-owned="true"], [role="dialog"], [role="alertdialog"], dialog, [aria-modal="true"], .settings-modal-container, [role="search"], [role="searchbox"], [data-testid*="search"], #composer-status-bar, [data-testid="side-question-tab-conversation"], [data-side-question], .side-question-container'
     )) {
       return false;
     }
@@ -1519,6 +1528,123 @@
         : { type: 'input', target: editorEl });
     } catch { }
     return finalize({ ok: true, channel: 'dom-fallback' });
+  }
+
+  function cleanNativeQuoteCandidateText(raw) {
+    return String(raw || '').replace(/^[\s\u275d\u275e\u201c\u201d"“”]+/, '').replace(/[\s\u00d7\u2715\u2716✕×]+$/, '').replace(/\r\n?/g, '\n').trim();
+  }
+
+  function extractNativeComposerQuoteLines(editorEl) {
+    const box = editorEl?.closest?.('.surface-composer, [data-testid="agent-input-box"]');
+    if (!box || typeof box.querySelectorAll !== 'function') return [];
+    const results = [];
+    const seen = new Set();
+    const matchedEls = [];
+    for (const node of Array.from(box.querySelectorAll('[data-testid*="quote" i], [data-quote], blockquote, [aria-label*="quote" i], div, span') || [])) {
+      if (!node || node === editorEl || nodeContains(editorEl, node) || nodeContains(node, editorEl)) continue;
+      if (node.closest?.('#composer-status-bar, [data-ag-ws-owned="true"], button, [role="button"]')) continue;
+      if (matchedEls.some((parent) => nodeContains(parent, node))) continue;
+      const tid = String(node.getAttribute?.('data-testid') || '').toLowerCase();
+      const rawTxt = String(node.textContent || '').trim();
+      if (!rawTxt) continue;
+      const hasAttr = tid.includes('quote') || node.hasAttribute?.('data-quote') || String(node.tagName || '').toUpperCase() === 'BLOCKQUOTE';
+      if (!hasAttr && !/^[\u275d\u201c“]\s*\S/.test(rawTxt)) continue;
+      let cloneTxt = rawTxt;
+      if (typeof node.cloneNode === 'function') {
+        try {
+          const clone = node.cloneNode(true);
+          for (const btn of Array.from(clone.querySelectorAll?.('button, [role="button"]') || [])) btn.remove?.();
+          cloneTxt = String(clone.textContent || '');
+        } catch { }
+      }
+      const cleaned = cleanNativeQuoteCandidateText(cloneTxt);
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      matchedEls.push(node);
+      results.push(cleaned);
+    }
+    return results;
+  }
+
+  function hasNativeComposerQuote(editorEl) {
+    return extractNativeComposerQuoteLines(editorEl).length > 0;
+  }
+
+  function formatQuoteCommentMarkdown(quoteText, commentText = '') {
+    const cleanQuote = String(quoteText || '').replace(/\r\n?/g, '\n').trim();
+    const cleanComment = String(commentText || '').replace(/\r\n?/g, '\n').trim();
+    if (!cleanQuote) return cleanComment;
+    const quotedLines = cleanQuote.split('\n').map((line) => (line.trim() ? `> ${line}` : '>')).join('\n');
+    return cleanComment ? `${quotedLines}\n\n${cleanComment}` : quotedLines;
+  }
+
+  function composeDraftTextWithQuotes(editorEl, rawText) {
+    const base = typeof rawText === 'string' ? rawText : readEditorText(editorEl);
+    const quotes = extractNativeComposerQuoteLines(editorEl).filter((q) => q && !base.includes(q));
+    if (!quotes.length) return base;
+    const qBlock = quotes.map((q) => formatQuoteCommentMarkdown(q, '')).join('\n\n');
+    return base.trim() ? `${qBlock}\n\n${base}` : qBlock;
+  }
+
+  function insertOrAppendComposerBlock(editorEl, blockText, opts = {}) {
+    const cleanBlock = String(blockText || '').replace(/\r\n?/g, '\n').trim();
+    if (!editorEl || !cleanBlock) return { ok: false, reason: 'empty_block' };
+    const existing = readEditorText(editorEl);
+    if (!existing.trim()) return restoreDraftIntoEditor(editorEl, cleanBlock, opts);
+    const doc = opts.document || editorEl.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    const win = opts.window || (typeof window !== 'undefined' ? window : null);
+    const sep = existing.endsWith('\n\n') ? '' : (existing.endsWith('\n') ? '\n' : '\n\n');
+    const appendChunk = sep + cleanBlock;
+    const expectedCombined = existing + appendChunk;
+    const InputEv = win?.InputEvent || (typeof InputEvent === 'function' ? InputEvent : null);
+    const emitInput = () => {
+      try { editorEl.dispatchEvent?.(InputEv ? new InputEv('input', { bubbles: true, data: appendChunk, inputType: 'insertFromPaste' }) : { type: 'input', target: editorEl }); } catch { }
+    };
+    try { editorEl.focus?.({ preventScroll: true }); } catch { }
+    placeCaretAtEnd(editorEl, doc, win);
+    if (isTextArea(editorEl)) {
+      const curLen = String(editorEl.value || '').length;
+      if (typeof editorEl.setRangeText === 'function') editorEl.setRangeText(appendChunk, curLen, curLen, 'end');
+      else editorEl.value = expectedCombined;
+      emitInput();
+      placeCaretAtEnd(editorEl, doc, win);
+      return { ok: true, channel: 'textarea-append' };
+    }
+    const lex = editorEl.__lexicalEditor;
+    if (lex && typeof lex.update === 'function' && typeof lex.__agInsertText === 'function') {
+      try {
+        let inserted = false;
+        lex.update(() => { inserted = Boolean(lex.__agInsertText(appendChunk)); });
+        if (inserted) { placeCaretAtEnd(editorEl, doc, win); return { ok: true, channel: 'lexical-append' }; }
+      } catch { }
+    }
+    const beforeLen = existing.length;
+    try {
+      const ClipEv = win?.ClipboardEvent || (typeof ClipboardEvent === 'function' ? ClipboardEvent : null);
+      const DT = win?.DataTransfer || (typeof DataTransfer === 'function' ? DataTransfer : null);
+      if (ClipEv && DT && typeof editorEl.dispatchEvent === 'function') {
+        const dt = new DT();
+        dt.setData('text/plain', appendChunk);
+        const pasteEv = new ClipEv('paste', { bubbles: true, cancelable: true, clipboardData: dt });
+        editorEl.dispatchEvent(pasteEv);
+        if (pasteEv.defaultPrevented || readEditorText(editorEl).length > beforeLen) {
+          placeCaretAtEnd(editorEl, doc, win);
+          return { ok: true, channel: 'clipboard-append' };
+        }
+      }
+    } catch { }
+    if (doc && typeof doc.execCommand === 'function') {
+      try {
+        if (doc.execCommand('insertText', false, appendChunk) && readEditorText(editorEl).length > beforeLen) {
+          placeCaretAtEnd(editorEl, doc, win);
+          return { ok: true, channel: 'execCommand-append' };
+        }
+      } catch { }
+    }
+    editorEl.textContent = expectedCombined;
+    placeCaretAtEnd(editorEl, doc, win);
+    emitInput();
+    return { ok: true, channel: 'dom-append' };
   }
 
   function sanitizeLocalCache(rawObj, nowMs = Date.now()) {
@@ -2468,6 +2594,7 @@
       const wrap = activeBannerWrap || bannerHost.shadowRoot?.querySelector?.('[data-testid="ag-composer-draft-banner"]');
       try { wrap?.setAttribute?.('data-theme', theme); } catch { }
       syncBannerLiteMode();
+      syncQuoteHostTheme(opts);
     }
 
     function resolveQuarantineStripTone(fallbackTheme) {
@@ -2583,6 +2710,12 @@
           if (isProgrammaticResidue(text)) return;
           if (!text.trim() && !hasNativeFiles(editorEl)) {
             handleEmptyEditor(editorEl);
+          } else if (hasNativeComposerQuote(editorEl)) {
+            scheduleDraftSave(
+              scopeKey,
+              composeDraftTextWithQuotes(editorEl, text),
+              hasBoundAttachmentsForScope(scopeKey, editorEl)
+            );
           }
         });
         const allowDraftChar = Boolean(observedRoot && observedRoot !== doc?.body && observedRoot !== doc?.documentElement);
@@ -3478,7 +3611,7 @@
         && isManagedComposerEditor(liveEditor)
         && resolveCurrentScopeKey(liveEditor) === payload.scopeKey
       ) {
-        const liveText = readEditorText(liveEditor);
+        const liveText = composeDraftTextWithQuotes(liveEditor, readEditorText(liveEditor));
         if (!liveText.trim() && !(payload.keepAttachments && policy.includeAttachments && hasNativeFiles(liveEditor))) {
           deleteDraftForScope(payload.scopeKey, { ...opts, forceRemote: true });
           return false;
@@ -3633,7 +3766,7 @@
         return;
       }
       if (!isManagedComposerEditor(editorEl) || resolveCurrentScopeKey(editorEl) !== scopeKey
-          || readEditorText(editorEl).trim() !== '' || getVoiceGuard().active(editorEl)) {
+          || readEditorText(editorEl).trim() !== '' || hasNativeComposerQuote(editorEl) || getVoiceGuard().active(editorEl)) {
         hideRecoveryBanner();
         return;
       }
@@ -4781,7 +4914,7 @@
     function markPotentialSend(scopeKey, editorEl, event) {
       if (!enabled || scopePending || !scopeKey || event?.defaultPrevented || isProgrammaticSubmitNow() || isProgrammaticResidue(readEditorText(editorEl))) return;
       lastProgrammaticSubmitAt = 0;
-      const initialText = readEditorText(editorEl);
+      const initialText = composeDraftTextWithQuotes(editorEl, readEditorText(editorEl));
       const hadFiles = hasNativeFiles(editorEl);
       const area = composerFor(editorEl) || null;
       const liveCaptured = collectLiveComposerFilesForVault(area);
@@ -5813,7 +5946,7 @@
       if (!editorEl) return;
       isComposing = false;
       syncScope({ editorEl });
-      const text = readEditorText(editorEl);
+      const text = composeDraftTextWithQuotes(editorEl, readEditorText(editorEl));
       if (isProgrammaticResidue(text)) return;
       if (!text.trim()) {
         handleEmptyEditor(editorEl);
@@ -5840,6 +5973,16 @@
       if (checkPendingSendCleared()) return;
       if (scopePending || !activeScopeKey) return;
       if (editorEl && activeEditor && editorEl !== activeEditor) return;
+      if (hasNativeComposerQuote(editorEl)) {
+        hideRecoveryBanner();
+        attachActiveDraftObserver(activeScopeKey, editorEl);
+        scheduleDraftSave(
+          activeScopeKey,
+          composeDraftTextWithQuotes(editorEl, ''),
+          policy.includeAttachments && hasNativeFiles(editorEl)
+        );
+        return;
+      }
       if (policy.includeAttachments && hasNativeFiles(editorEl)) {
         scheduleDraftSave(activeScopeKey, '', true);
       } else {
@@ -5922,7 +6065,7 @@
       cancelEditorSample();
       getVoiceGuard().resume(editorEl);
       syncScope({ editorEl });
-      const text = readEditorText(editorEl);
+      const text = composeDraftTextWithQuotes(editorEl, readEditorText(editorEl));
       if (isProgrammaticResidue(text)) return;
       if (!text.trim()) {
         handleEmptyEditor(editorEl);
@@ -5949,7 +6092,8 @@
       if (!editorEl) return;
       syncScope({ editorEl });
       if (scopePending || !activeScopeKey) return;
-      if (recoverySettledScope !== activeScopeKey && readEditorText(editorEl).trim() === '' && !getVoiceGuard().active(editorEl)) {
+      attachActiveDraftObserver(activeScopeKey, editorEl);
+      if (recoverySettledScope !== activeScopeKey && readEditorText(editorEl).trim() === '' && !hasNativeComposerQuote(editorEl) && !getVoiceGuard().active(editorEl)) {
         void checkRecoveryForScope(activeScopeKey, editorEl);
       }
     }
@@ -6981,11 +7125,246 @@
       }
     }
 
+    let quoteHost = null, quoteTriggerBtn = null, quotePopoverEl = null, quoteExcerptEl = null;
+    let quoteInputEl = null, quoteTitleEl = null, quoteCancelBtn = null, quoteSubmitBtn = null;
+    let quoteSelectionTimer = null, quoteListenersBound = false, capturedQuoteState = null;
+
+    function buildQuoteCommentCss() {
+      return [
+        ':host{position:fixed;inset:0;width:0;height:0;margin:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2147483639;pointer-events:none;font-family:var(--ag-host-font-family,"Google Sans Flex","Google Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);}',
+        '*{box-sizing:border-box;}',
+        '.ag-qc-trigger{position:fixed;pointer-events:auto;appearance:none;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,#686875));background:var(--ag-panel-popover-bg,var(--ag-custom-panel-bg,var(--ag-host-card,#242429)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#ededf0));box-shadow:0 6px 18px rgba(0,0,0,0.28);display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;user-select:none;transition:transform 110ms ease,border-color 130ms ease;}',
+        '.ag-qc-trigger[hidden],.ag-qc-popover[hidden]{display:none !important;}',
+        '.ag-qc-trigger:hover{border-color:var(--ag-host-accent,#3274f6);}',
+        '.ag-qc-trigger:active,.ag-qc-btn:active{transform:scale(0.97);}',
+        '.ag-qc-trigger:focus-visible,.ag-qc-btn:focus-visible,.ag-qc-input:focus-visible{outline:2px solid var(--ag-host-accent,#3274f6);outline-offset:2px;}',
+        '.ag-qc-popover{position:fixed;pointer-events:auto;width:min(392px,calc(100vw - 24px));padding:12px;border-radius:12px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,#686875));background:var(--ag-panel-popover-bg,var(--ag-custom-panel-bg,var(--ag-host-card,#242429)));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#ededf0));box-shadow:0 12px 32px rgba(0,0,0,0.36);display:flex;flex-direction:column;gap:9px;}',
+        '.ag-qc-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ag-panel-popover-fg,var(--ag-host-fg,#ededf0));}',
+        '.ag-qc-excerpt{margin:0;padding:7px 10px;max-height:80px;overflow:auto;border-radius:7px;border-inline-start:2.5px solid var(--ag-host-accent,#3274f6);background:var(--ag-panel-row-bg,color-mix(in srgb,currentColor 6%,transparent));color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,currentColor));font-size:11.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;}',
+        '.ag-qc-input{width:100%;min-height:66px;max-height:150px;resize:vertical;padding:8px 10px;border-radius:8px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,#686875));background:var(--ag-panel-inset,color-mix(in srgb,currentColor 4%,transparent));color:var(--ag-panel-popover-fg,var(--ag-host-fg,#ededf0));font-family:inherit;font-size:12.5px;line-height:1.45;}',
+        '.ag-qc-input::placeholder{color:var(--ag-panel-popover-fg-secondary,var(--ag-host-fg-secondary,currentColor));opacity:0.74;}',
+        '.ag-qc-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;}',
+        '.ag-qc-btn{appearance:none;height:28px;padding:0 12px;border-radius:7px;border:1px solid var(--ag-host-control-border,var(--ag-host-border,#686875));background:transparent;color:var(--ag-panel-popover-fg,var(--ag-host-fg,#ededf0));font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:transform 110ms ease,opacity 120ms ease;}',
+        '.ag-qc-btn.is-primary{background:var(--ag-host-accent,#3274f6);border-color:var(--ag-host-accent,#3274f6);color:var(--ag-host-accent-fg,#ffffff);}',
+        '@media (prefers-reduced-motion:reduce){.ag-qc-trigger,.ag-qc-btn{transition:none !important;}}',
+        ':host([data-ag-lite-mode="true"]) *,:host-context(html[data-ag-lite-mode="true"]) *,:host-context(body[data-ag-lite-mode="true"]) *{transition:none !important;}'
+      ].join('\n');
+    }
+
+    function syncQuoteHostTheme(opts = {}) {
+      if (!quoteHost || quoteHost.isConnected === false || opts?.skipHostTarget) return;
+      try { quoteHost.setAttribute?.('data-theme', getThemeNow()); } catch { }
+      try { options.syncThemeTarget?.(quoteHost); } catch { }
+    }
+
+    function syncQuoteHostCopy() {
+      const copy = getDraftsCopy(getLangNow());
+      if (quoteTriggerBtn) {
+        const span = quoteTriggerBtn.querySelector?.('span');
+        if (span) span.textContent = copy.quoteTrigger;
+        quoteTriggerBtn.setAttribute?.('aria-label', copy.quoteTrigger);
+      }
+      if (quoteTitleEl) quoteTitleEl.textContent = copy.quoteTrigger;
+      if (quoteInputEl) quoteInputEl.placeholder = copy.quotePlaceholder;
+      if (quoteCancelBtn) quoteCancelBtn.textContent = copy.fileCancel;
+      if (quoteSubmitBtn) quoteSubmitBtn.textContent = copy.quoteInsertBtn;
+    }
+
+    function hideQuoteUi() {
+      if (quoteSelectionTimer) { clearTimeout(quoteSelectionTimer); quoteSelectionTimer = null; }
+      capturedQuoteState = null;
+      if (quoteTriggerBtn) quoteTriggerBtn.hidden = true;
+      if (quotePopoverEl) quotePopoverEl.hidden = true;
+      if (quoteInputEl) quoteInputEl.value = '';
+    }
+
+    function removeQuoteHost() {
+      hideQuoteUi();
+      try { quoteHost?.remove?.(); } catch { }
+      quoteHost = quoteTriggerBtn = quotePopoverEl = quoteExcerptEl = quoteInputEl = quoteTitleEl = quoteCancelBtn = quoteSubmitBtn = null;
+    }
+
+    function ensureQuoteHost() {
+      if (!doc || !doc.body) return null;
+      if (quoteHost && quoteHost.isConnected !== false) return quoteHost;
+      if (quoteHost) removeQuoteHost();
+      quoteHost = doc.createElement('div');
+      quoteHost.id = 'ag-quote-comment-host';
+      quoteHost.setAttribute('data-ag-ws-owned', 'true');
+      markDraftPluginNode(quoteHost);
+      const sr = quoteHost.attachShadow ? quoteHost.attachShadow({ mode: 'open' }) : quoteHost;
+      const css = buildQuoteCommentCss();
+      if (!(typeof globalThis !== 'undefined' && typeof globalThis.__AGAdoptSharedShadowCss === 'function' && globalThis.__AGAdoptSharedShadowCss(sr, 'ag-quote-comment-v1', css))) {
+        const st = doc.createElement('style');
+        st.textContent = css;
+        sr.appendChild(st);
+      }
+      quoteTriggerBtn = doc.createElement('button');
+      quoteTriggerBtn.type = 'button';
+      quoteTriggerBtn.className = 'ag-qc-trigger';
+      quoteTriggerBtn.setAttribute('data-testid', 'ag-quote-comment-trigger');
+      quoteTriggerBtn.hidden = true;
+      quoteTriggerBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.667-1.333 4.333-4 5"/><path d="M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.667-1.333 4.333-4 5"/></svg><span></span>';
+      quoteTriggerBtn.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+      quoteTriggerBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openQuoteCommentPopover(); });
+
+      quotePopoverEl = doc.createElement('div');
+      quotePopoverEl.className = 'ag-qc-popover';
+      quotePopoverEl.setAttribute('data-testid', 'ag-quote-comment-popover');
+      quotePopoverEl.setAttribute('role', 'dialog');
+      quotePopoverEl.hidden = true;
+      const head = doc.createElement('div');
+      head.className = 'ag-qc-head';
+      head.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+      quoteTitleEl = doc.createElement('span');
+      head.appendChild(quoteTitleEl);
+      quoteExcerptEl = doc.createElement('blockquote');
+      quoteExcerptEl.className = 'ag-qc-excerpt';
+      quoteExcerptEl.setAttribute('data-testid', 'ag-quote-comment-excerpt');
+      quoteInputEl = doc.createElement('textarea');
+      quoteInputEl.className = 'ag-qc-input';
+      quoteInputEl.setAttribute('data-testid', 'ag-quote-comment-input');
+      quoteInputEl.rows = 2;
+      quoteInputEl.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); hideQuoteUi(); }
+        else if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); submitQuoteComment(); }
+      });
+      const actions = doc.createElement('div');
+      actions.className = 'ag-qc-actions';
+      quoteCancelBtn = doc.createElement('button');
+      quoteCancelBtn.type = 'button';
+      quoteCancelBtn.className = 'ag-qc-btn';
+      quoteCancelBtn.setAttribute('data-testid', 'ag-quote-comment-cancel');
+      quoteCancelBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); hideQuoteUi(); });
+      quoteSubmitBtn = doc.createElement('button');
+      quoteSubmitBtn.type = 'button';
+      quoteSubmitBtn.className = 'ag-qc-btn is-primary';
+      quoteSubmitBtn.setAttribute('data-testid', 'ag-quote-comment-submit');
+      quoteSubmitBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); submitQuoteComment(); });
+      actions.append(quoteCancelBtn, quoteSubmitBtn);
+      quotePopoverEl.append(head, quoteExcerptEl, quoteInputEl, actions);
+      sr.append(quoteTriggerBtn, quotePopoverEl);
+      doc.body.appendChild(quoteHost);
+      syncQuoteHostCopy();
+      syncQuoteHostTheme();
+      return quoteHost;
+    }
+
+    function readEligibleConversationSelection() {
+      const sel = typeof win?.getSelection === 'function' ? win.getSelection() : null;
+      if (!doc || !sel || sel.isCollapsed || !sel.rangeCount) return null;
+      const rawText = String(sel.toString() || '').replace(/\r\n?/g, '\n').trim();
+      if (rawText.length < 2 || rawText.length > 6000) return null;
+      const range = sel.getRangeAt(0);
+      const anchorNode = range?.commonAncestorContainer || sel.anchorNode;
+      const anchorEl = anchorNode?.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
+      if (!anchorEl || typeof anchorEl.closest !== 'function') return null;
+      if (anchorEl.closest('.surface-composer, [data-testid="agent-input-box"], input, textarea, [contenteditable="true"], #ag-context-meter, #ag-composer-drafts-host, #ag-quote-comment-host, [data-ag-ws-owned="true"], [role="dialog"], dialog, [aria-modal="true"], .settings-modal-container, [data-testid="conversation-list-sidebar"], [data-testid="left-sidebar"]')) return null;
+      if (!anchorEl.closest('[data-testid="conversation-view"], [data-testid="agent-response"], [data-testid="assistant-message"], [data-testid="user-message"], [data-testid="user-input-step"], [data-testid="planner-response-text"], [data-turn-index], [data-message-id], .prose, .markdown-body, main')) return null;
+      const targetEditor = findMainComposerEditor(doc, { window: win, triggerEl: anchorEl });
+      if (!targetEditor) return null;
+      const rect = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : null;
+      const safeRect = (rect && (rect.width > 0 || rect.height > 0))
+        ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
+        : { left: 160, top: 160, right: 260, bottom: 184, width: 100, height: 24 };
+      return { text: rawText, rect: safeRect, editorEl: targetEditor };
+    }
+
+    function openQuoteCommentPopover() {
+      if (!capturedQuoteState || !ensureQuoteHost()) return;
+      if (quoteTriggerBtn) quoteTriggerBtn.hidden = true;
+      syncQuoteHostCopy();
+      syncQuoteHostTheme();
+      quoteExcerptEl.textContent = capturedQuoteState.text;
+      quoteInputEl.value = '';
+      quotePopoverEl.hidden = false;
+      const vw = Number(win?.innerWidth || 1280), vh = Number(win?.innerHeight || 800);
+      const popW = Math.min(392, Math.max(240, vw - 24)), popH = 204, r = capturedQuoteState.rect;
+      const preferBelow = Math.round(r.bottom + 8);
+      quotePopoverEl.style.left = `${Math.max(12, Math.min(Math.round(r.left), vw - popW - 12))}px`;
+      quotePopoverEl.style.top = `${(preferBelow + popH <= vh - 12) ? Math.max(12, preferBelow) : Math.max(12, Math.round(r.top - popH - 8))}px`;
+      try { quoteInputEl.focus?.({ preventScroll: true }); } catch { }
+    }
+
+    function submitQuoteComment() {
+      if (!capturedQuoteState) return;
+      const targetEditor = (capturedQuoteState.editorEl && capturedQuoteState.editorEl.isConnected !== false)
+        ? capturedQuoteState.editorEl : findMainComposerEditor(doc, { window: win });
+      if (!targetEditor) { hideQuoteUi(); return; }
+      const formatted = formatQuoteCommentMarkdown(capturedQuoteState.text, String(quoteInputEl?.value || '').trim());
+      const res = insertOrAppendComposerBlock(targetEditor, formatted, { document: doc, window: win });
+      if (res && res.ok) {
+        try { win?.getSelection?.()?.removeAllRanges?.(); } catch { }
+        if (enabled) {
+          syncScope({ editorEl: targetEditor });
+          if (!scopePending && activeScopeKey) {
+            hideRecoveryBanner();
+            attachActiveDraftObserver(activeScopeKey, targetEditor);
+            scheduleDraftSave(activeScopeKey, composeDraftTextWithQuotes(targetEditor, readEditorText(targetEditor)), hasBoundAttachmentsForScope(activeScopeKey, targetEditor));
+          }
+        }
+      }
+      hideQuoteUi();
+    }
+
+    function evaluateQuoteSelectionNow() {
+      quoteSelectionTimer = null;
+      if (!started || disposed || !enabled || (quotePopoverEl && !quotePopoverEl.hidden)) return;
+      const hit = readEligibleConversationSelection();
+      if (!hit) { if (quoteTriggerBtn) quoteTriggerBtn.hidden = true; capturedQuoteState = null; return; }
+      if (!ensureQuoteHost() || !quoteTriggerBtn) return;
+      capturedQuoteState = hit;
+      syncQuoteHostCopy();
+      syncQuoteHostTheme();
+      const vw = Number(win?.innerWidth || 1280), vh = Number(win?.innerHeight || 800), pillW = 124;
+      const belowTop = Math.round(hit.rect.bottom + 8);
+      quoteTriggerBtn.style.left = `${Math.max(12, Math.min(Math.round((hit.rect.left + hit.rect.right) / 2 - pillW / 2), vw - pillW - 12))}px`;
+      quoteTriggerBtn.style.top = `${(belowTop + 34 <= vh - 12) ? Math.max(12, belowTop) : Math.max(12, Math.round(hit.rect.top - 38))}px`;
+      quoteTriggerBtn.hidden = false;
+    }
+
+    function isEventInsideQuoteHost(ev) {
+      if (!quoteHost) return false;
+      const path = typeof ev?.composedPath === 'function' ? ev.composedPath() : null;
+      if (Array.isArray(path) && path.includes(quoteHost)) return true;
+      const tgt = ev?.target;
+      return Boolean(tgt === quoteHost || quoteHost.contains?.(tgt));
+    }
+
+    function onQuoteSelectionGesture(ev) {
+      if (!started || disposed || isEventInsideQuoteHost(ev) || (quotePopoverEl && !quotePopoverEl.hidden)) return;
+      if (quoteSelectionTimer) clearTimeout(quoteSelectionTimer);
+      quoteSelectionTimer = setTimeout(evaluateQuoteSelectionNow, 18);
+    }
+
+    function onQuoteOutsidePointerDown(ev) {
+      if (!quoteHost || isEventInsideQuoteHost(ev)) return;
+      if (quotePopoverEl && !quotePopoverEl.hidden) hideQuoteUi();
+      else if (quoteTriggerBtn && !quoteTriggerBtn.hidden) quoteTriggerBtn.hidden = true;
+    }
+
+    function onQuoteScrollDismiss() {
+      if (quoteTriggerBtn && !quoteTriggerBtn.hidden && (!quotePopoverEl || quotePopoverEl.hidden)) quoteTriggerBtn.hidden = true;
+    }
+
+    function syncQuoteListeners(active) {
+      const want = Boolean(active && enabled && started && !disposed);
+      if (want === quoteListenersBound) return;
+      quoteListenersBound = want;
+      const method = want ? 'addEventListener' : 'removeEventListener';
+      doc?.[method]?.('mouseup', onQuoteSelectionGesture, true);
+      doc?.[method]?.('keyup', onQuoteSelectionGesture, true);
+      doc?.[method]?.('pointerdown', onQuoteOutsidePointerDown, true);
+      doc?.[method]?.('scroll', onQuoteScrollDismiss, true);
+      if (!want) removeQuoteHost();
+    }
+
     function start() {
       if (started || !doc) return;
       disposed = false;
       started = true;
       syncListeners();
+      syncQuoteListeners(enabled);
       if (!enabled) return;
       recoverySettledScope = '';
       refreshCachedConvViews(true);
@@ -7071,11 +7450,13 @@
         }
       }
       syncListeners();
+      syncQuoteListeners(enabled);
     }
 
     function setLang(nextLang) {
       if (typeof nextLang !== 'string' || !nextLang || nextLang === currentLang) return;
       currentLang = nextLang;
+      syncQuoteHostCopy();
       if (bannerHost && bannerScopeKey) {
         const cache = readLocalCache();
         const d = getOwnCacheEntry(cache, bannerScopeKey);
@@ -7200,6 +7581,7 @@
       cancelDebounceTimer();
       cancelPendingSendTimer();
       syncExternalDraftsEventListener(false);
+      syncQuoteListeners(false);
       syncListeners();
       resetFileCapture();
       voiceGuard = null;
@@ -7267,7 +7649,8 @@
       getPendingSendVaultEntries,
       confirmPendingSendPersisted,
       reconcilePendingSendVault,
-      getBannerHost: () => bannerHost
+      getBannerHost: () => bannerHost,
+      getQuoteHost: () => quoteHost
     };
   }
 
@@ -7302,6 +7685,10 @@
     matchesFirstUserMessage,
     sanitizeLocalCache,
     readEditorText,
+    extractNativeComposerQuoteLines,
+    formatQuoteCommentMarkdown,
+    composeDraftTextWithQuotes,
+    insertOrAppendComposerBlock,
     isManagedComposerEditor,
     findMainComposerEditor,
     restoreDraftIntoEditor,

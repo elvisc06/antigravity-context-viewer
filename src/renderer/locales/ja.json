@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "実行中のAI会話やサブエージェントは中断せず、会話履歴・下書き・ワークスペースファイルにも一切触れません。",
   "contextMenuHub.rescueSidePanelsApply": "パネル記憶をリセット",
   "cmdPalette.cmd_rescue_hot_restart_ls": "フリーズ復旧：言語サービスをホット再起動",
-  "cmdPalette.cmd_rescue_reset_side_panels": "フリーズ復旧：サイドパネル記憶のみリセット"
+  "cmdPalette.cmd_rescue_reset_side_panels": "フリーズ復旧：サイドパネル記憶のみリセット",
+  "composerDrafts.quoteTrigger": "引用してコメント",
+  "composerDrafts.quotePlaceholder": "この箇所への評価・意見・修正指示を入力… — Enter で挿入、Shift+Enter で改行",
+  "composerDrafts.quoteInsertBtn": "入力欄に追加"
 }

@@ -9193,5 +9193,8 @@
   "contextMenuHub.rescueSidePanelsImpact2": "Çalışan YZ sohbetlerini veya arka plan alt ajanlarını KESMEZ; geçmiş, taslaklar ve çalışma alanı dosyaları korunur.",
   "contextMenuHub.rescueSidePanelsApply": "Panel Sıfırlamayı Onayla",
   "cmdPalette.cmd_rescue_hot_restart_ls": "Donma Kurtarma: Dil sunucusunu sıcak yeniden başlat",
-  "cmdPalette.cmd_rescue_reset_side_panels": "Donma Kurtarma: Yalnızca yan panel belleğini sıfırla"
+  "cmdPalette.cmd_rescue_reset_side_panels": "Donma Kurtarma: Yalnızca yan panel belleğini sıfırla",
+  "composerDrafts.quoteTrigger": "Alıntıla ve Yorumla",
+  "composerDrafts.quotePlaceholder": "Yorumunuzu veya düzeltme notunuzu yazın… — Eklemek için Enter, yeni satır için Shift+Enter",
+  "composerDrafts.quoteInsertBtn": "Girişe Ekle"
 }

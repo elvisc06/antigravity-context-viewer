@@ -1,40 +1,56 @@
-# v1.2.47
+# v1.2.48
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.47_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.47_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.47_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.47.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.48_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.48_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.48_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.48.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **修复左侧栏开启批量管理或项目文件夹时会话列表底部被裁切的问题** `#686`, 感谢 `@lingweiliang2510579032`. 为批量管理顶栏与项目文件夹分区补齐宿主纵向弹性收缩属性与独立样式兜底, 并统一四个侧栏模块的释放守卫, 确保滚动条拉到底时末尾会话完整露出.
-- **修复客户端与插件语言双向联动回弹英文及免改盘草稿附件与云同步按钮溢出问题** `#161`, 感谢 `@HXHXXYXH`. 修复宿主原生多语言未就绪或禁用态时反向冲掉插件已选简中设置的问题并在宿主多语言就绪后自动补推已选语言, 打通免改盘守护模式下的草稿附件备份桥接使备份附件开关正常可用, 同时精简 32 语种云盘目录分段标签消除横向溢出.
-- **合并社区稳定性与动效修复** `#684` `#685` `#687`, 感谢 `@buyaoqifiyiyi` `@zhanghf170-dotcom` `@AsKy-XX`. 支持冷启动侧栏延迟挂载后自动静默补读当前活动账号, 保留设置页切换时活跃的 500Hz 液态玻璃分段弹簧动画, 并将步骤翻译切分兜底并发收紧至 2、Google 节点进入 429 冷却后立即停发剩余分片且附带脱敏失败诊断.
-- **使用报告工坊、欢迎页 60fps 动态背景与全局插件窗口底色升级**. 报告卡片默认采用各品阶独立精雕图标的经典浮雕风格并支持与海斗藏卡纯净双风格即时切换、同步 `16:9` 与 `4:5` 海报双画幅、新增 `1×` 至 `3×` 自动放映倍速与带顶部 Esc 提示的原生完整全屏、新增冰川瓷白浅色主题并提速报告首次冷构建. 同时消除欢迎页顶栏蓝色断层、将聚焦压暗与清空或失焦恢复重构为 60fps 双信号即时状态机, 并新增插件窗口底色层级设置一键对齐客户端背景色, 继续优化.
+- **新增 T3 式对话划词「引用并评论」内联浮层、原生引用条草稿备份与侧面提问草稿隔离** `#161`, 感谢 `@HXHXXYXH`. 在对话正文中划词选中文本即弹出「引用并评论」胶囊, 点击后展开内联评论框填写评价、见解或修改意见, 按 Enter 或点击插入自动以标准引用块与批注格式写入或连续多段追加到主输入框并同步持久化草稿. 同时支持自动提取输入框原生引用条一并写入草稿备份, 并将右侧侧面提问输入框与主会话待发保险箱彻底隔离不再误弹草稿恢复横幅.
+- **免 TUN 代理隧道建连与 TLS 握手瞬断自动快速重试一次** `#161`, 感谢 `@HXHXXYXH`. 当上游代理隧道在尚未发出业务请求头与请求体前遇到偶发建连重置或握手超时抖动时自动快速重试 1 次, 显著降低偶发网络波动直接弹出 502 `cloudcode_proxy_tunnel_error` 与 `Error Loading Models` 的概率.
+- **客户端运行中途偶发掉回英文界面自动静默自愈** `#161`, 感谢 `@HXHXXYXH`. 当用户已明确选定简中等非英文插件语言、而官方客户端在网络报错或后台服务重连后非用户操作意外回退英文时, 自动拦截反向覆盖并限频重新推送已选语言恢复客户端中文界面.
+- **步骤翻译在 Google `client=at` 触发 429 限流时自动回退备用节点** `#688`, 感谢 `@AsKy-XX`. 当首选 `client=at` 接口命中 429 限流时自动切至独立限额池的 `client=dict-chrome-ex` 节点继续完成翻译, 仅当双节点均限流时才进入冷却窗口, 继续优化.
 </details>
 
-<details id="v1247-en">
+<details id="v1248-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.47_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.47_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.47_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.47.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.48_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.48_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.48_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.48.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Fix Left Sidebar Conversation List Bottom Clipping with Batch Bar or Project Folders** `#686`, thanks `@lingweiliang2510579032`. Applied host flex-column contraction attributes and standalone CSS rules in both `session-batch-manager` and `sidebar-folders`, and unified teardown guards across all four sidebar modules so bottom rows remain fully scrollable.
-- **Fix Host-Plugin Language Sync Resetting to English, Live-Host Draft Attachments & Cloud Sync Pill Overflow** `#161`, thanks `@HXHXXYXH`. Prevented uninitialized or disabled host native i18n stores from overwriting explicit plugin language selections while queuing deferred sync once host i18n activates, bridged composer draft attachment operations over `/composer-drafts` in live-host plugin mode, and shortened 32-locale Cloud Folder segmented tab labels with ellipsis protection.
-- **Merge Community Stability & Motion Fixes** `#684` `#685` `#687`, thanks `@buyaoqifiyiyi` `@zhanghf170-dotcom` `@AsKy-XX`. Added bounded delayed-mount active account retries in the sidebar widget, preserved active 500Hz Glisse segmented pill spring animations across settings re-renders, and capped step-translator split-fallback concurrency to 2 with early 429 cooldown abort and sanitized failure diagnostics.
-- **Usage Report Studio, 60fps Welcome Dynamic Background & Unified Plugin Window Surface Tones**. Defaulted report honor cards to sculpted Classic Relief with clean Haidou card switching, synced `16:9` and `4:5` poster aspect ratios, added `1×`–`3×` Auto-Play speeds, true OS fullscreen with top Esc hint, Glacier Porcelain light theme, and faster cold report builds; removed welcome header blue-tint banding, upgraded composer focus/blur dimming to an instant 60fps dual-signal state machine, and added 3-level plugin window surface tone alignment, with continued optimizations.
+- **Add T3-Style Inline "Quote & Comment" Selection Popover, Native Quote Chip Draft Backup & Side-Question Draft Isolation** `#161`, thanks `@HXHXXYXH`. Selecting conversation text now reveals a floating Quote & Comment trigger and inline comment popover to annotate excerpts and insert or append multiple `> quote` + comment blocks directly into the main composer with instant draft persistence, backs up native composer quote chips in drafts, and isolates Side-Question composers from the main session's pending-send vault to eliminate false recovery banners.
+- **Add 1-Time Fast Retry for Transient CloudCode Proxy Tunnel & TLS Handshake Resets** `#161`, thanks `@HXHXXYXH`. Automatically retries transient pre-request `connect_failed` and `timeout` tunnel errors once before surfacing `502 cloudcode_proxy_tunnel_error` and `Error Loading Models`.
+- **Auto-Heal Unsolicited Mid-Session Host Native Locale Drops Back to English** `#161`, thanks `@HXHXXYXH`. Detects unsolicited host native `i18n` resets back to default English after upstream errors or service reconnects outside user settings gestures, blocks plugin language overwrite, and rate-limited re-syncs the user's explicit locale back to the host client.
+- **Fall Back to `client=dict-chrome-ex` When Google Translate `client=at` Hits HTTP 429** `#688`, thanks `@AsKy-XX`. Transparently falls back to `translate.googleapis.com` `client=dict-chrome-ex` on `client=at` 429 responses before triggering the shared cooldown window, with continued optimizations.
 </details>
+
+## v1.2.48 (2027-01-02)
+
+### 中文说明
+
+- 新增 T3 式对话划词「引用并评论」内联浮层、原生引用条草稿备份与侧面提问草稿隔离 `#161`, 感谢 `@HXHXXYXH`. 支持对话划词弹出评论框填写见解后一键插入或多段连续追加至主输入框并持久化草稿, 自动提取原生引用条写入草稿备份, 并将右侧侧面提问面板移出主会话待发保险箱避免误弹草稿恢复横幅.
+- 为免 TUN 代理隧道建连与 TLS 握手瞬断增加 1 次自动快速重试 `#161`, 感谢 `@HXHXXYXH`, 减少偶发握手抖动直接触发 502 `cloudcode_proxy_tunnel_error` 与 `Error Loading Models`.
+- 修复客户端在运行中途报错或重连后偶发掉回英文界面的问题 `#161`, 感谢 `@HXHXXYXH`, 非用户设置操作触发回退英文时自动限频重推插件已选语言恢复客户端中文界面.
+- 合入步骤翻译 Google `client=at` 命中 429 时自动回退 `client=dict-chrome-ex` 备用节点修复 `#688`, 感谢 `@AsKy-XX`, 继续优化.
+
+### English
+
+- Add T3-style inline Quote & Comment selection popover with multi-quote composer appending and instant draft backup, extract native composer quote chips into saved drafts, and isolate Side-Question composers from the main session's pending-send vault `#161`, thanks `@HXHXXYXH`.
+- Add 1-time fast retry for transient pre-request CloudCode proxy tunnel and TLS handshake resets to prevent spurious `502 cloudcode_proxy_tunnel_error` responses `#161`, thanks `@HXHXXYXH`.
+- Auto-heal unsolicited mid-session host native `i18n` resets back to English by rate-limited re-pushing the user's explicit plugin locale `#161`, thanks `@HXHXXYXH`.
+- Fall back to `client=dict-chrome-ex` when Google Translate `client=at` hits HTTP 429 `#688`, thanks `@AsKy-XX`, with continued optimizations.
 
 ## v1.2.47 (2027-01-01)
 
