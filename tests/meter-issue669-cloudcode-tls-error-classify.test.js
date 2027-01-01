@@ -176,10 +176,70 @@ for (const [mode, phase, originalCode, expected] of [
     assert.equal(status.lastErrorOriginalCode, originalCode);
     assert.equal(status.lastErrorPhase, phase);
     assert.equal(status.lastErrorElapsedMs, body.elapsedMs);
-    assert.equal(connect.mock.callCount(), phase === 'connect' ? 0 : 2);
+    assert.equal(connect.mock.callCount(), phase === 'connect' ? 0 : 3);
     for (const call of connect.mock.calls) assert.equal(call.arguments[0].rejectUnauthorized, true);
   });
 }
+
+test('#669 transient first-attempt tunnel connect reset recovers transparently on 1-time fast retry without 502', async (t) => {
+  const upstream = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ models: ['gemini-pro'] }));
+  });
+  upstream.listen(0, '127.0.0.1');
+  await once(upstream, 'listening');
+  t.after(() => new Promise((resolve) => upstream.close(resolve)));
+  const upPort = upstream.address().port;
+
+  let connectAttempts = 0;
+  const flakyProxy = http.createServer();
+  flakyProxy.on('connect', (req, clientSocket) => {
+    connectAttempts += 1;
+    if (connectAttempts === 1) {
+      clientSocket.destroy();
+      return;
+    }
+    const targetSocket = net.connect(upPort, '127.0.0.1', () => {
+      clientSocket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+      targetSocket.pipe(clientSocket);
+      clientSocket.pipe(targetSocket);
+    });
+    targetSocket.on('error', () => clientSocket.destroy());
+    clientSocket.on('error', () => targetSocket.destroy());
+  });
+  flakyProxy.listen(0, '127.0.0.1');
+  await once(flakyProxy, 'listening');
+  t.after(() => new Promise((resolve) => flakyProxy.close(resolve)));
+
+  const proxy = createProxy(t, {
+    allowLoopbackUpstreamForTest: true,
+    upstreamUrl: 'http://issue669-retry.invalid:80',
+    tunnelRetryDelayMs: 10,
+    proxyOptions: {
+      proxyUrl: `http://127.0.0.1:${flakyProxy.address().port}`,
+      noProxy: '',
+      handshakeTimeoutMs: 500
+    }
+  });
+  const applied = await proxy.applyConfig({ enabled: true, skipProbe: true, syncLs: false });
+  assert.equal(applied.ok, true);
+
+  const req = http.request({
+    host: '127.0.0.1',
+    port: applied.port,
+    path: modelsPath,
+    method: 'POST',
+    agent: false
+  });
+  req.end('{}');
+  const [res] = await once(req, 'response');
+  let raw = '';
+  for await (const chunk of res) raw += chunk;
+  assert.equal(res.statusCode, 200);
+  assert.equal(connectAttempts, 2);
+  assert.deepEqual(JSON.parse(raw), { models: ['gemini-pro'] });
+  assert.equal(proxy.getStatus().lastErrorCode, null);
+});
 
 test('#669 a rejected SOCKS5 greeting is a connect failure', async (t) => {
   const server = net.createServer((socket) => {
