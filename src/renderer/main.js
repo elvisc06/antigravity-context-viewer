@@ -668,6 +668,7 @@
       : Boolean(DEFAULT_DISPLAY_MODE_PRESETS[modeNow]?.[featureKey]);
     if (modeNow === 'compact') {
       if (featureKey === 'sessionStatusPill') return Boolean(sessionStatusPillEnabled || presetOn);
+      if (featureKey === 'topbarUsage') return Boolean(presetOn && topbarUsageStyle !== 'off');
       return presetOn;
     }
     if (featureKey === 'topbarUsage') return Boolean(presetOn && topbarUsageStyle !== 'off');
@@ -23412,8 +23413,7 @@
 
   function ensureTopbarUsageStripMounted(opts = {}) {
     if (state.disposed || state.pluginSuspended || wsActiveDragging || inTopbarUsageSelfHeal) return false;
-    if (displayMode !== 'full') return false;
-    if (!isModeFeatureEnabled('topbarUsage', 'full')) return false;
+    if (!isModeFeatureEnabled('topbarUsage')) return false;
     if (topbarUsageStyle !== 'capsule' && topbarUsageStyle !== 'classic') return false;
     if (topbarUsageStyle === 'classic' && !hasAnyClassicTopbarUnitEnabled()) return false;
     const marketplaceActive = typeof opts.marketplaceActive === 'boolean'
@@ -53980,8 +53980,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             syncTurnFooterCompactCtxButtons();
           }
         }
-        if (topbarUsageStyle !== prevTopbarUsageStyle && displayMode !== 'compact' && typeof setTopbarUsageStyle === 'function') {
-          try { setTopbarUsageStyle(topbarUsageStyle, { persist: false }); } catch { }
+        if (topbarUsageStyle !== prevTopbarUsageStyle && typeof setTopbarUsageStyle === 'function') {
+          if (displayMode !== 'compact' || isModeFeatureEnabled('topbarUsage', 'compact') || topbarUsageStyle === 'off') {
+            try { setTopbarUsageStyle(topbarUsageStyle, { persist: false }); } catch { }
+          }
         }
         if (sessionFourViewsEnabled !== prevSessionFourViewsEnabled && typeof setSessionFourViewsEnabled === 'function') {
           try { setSessionFourViewsEnabled(sessionFourViewsEnabled, { persist: false }); } catch { }
@@ -57424,8 +57426,8 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       return;
     }
 
-    if (topbarUsageStyle === 'classic' && displayMode === 'full' && !classicTopbarHostEl && !state.disposed && !state.pluginSuspended) {
-      if (isModeFeatureEnabled('topbarUsage', 'full')) {
+    if (topbarUsageStyle === 'classic' && !classicTopbarHostEl && !state.disposed && !state.pluginSuspended) {
+      if (isModeFeatureEnabled('topbarUsage')) {
         try { syncAuxQuickSwitchAndMorphToolbar(); } catch { }
       }
       return;
@@ -67583,6 +67585,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       try { resetHostWorkbenchOverflowHiddenScroll(document, compactHost); } catch { }
     }
     try { compactTopbarCtrl?.unmount?.(); } catch { }
+    if (!inSyncAuxQuickSwitchAndMorphToolbar) {
+      try {
+        if (isModeFeatureEnabled('topbarUsage', 'compact')) {
+          syncTopbarUsageStrip(currentPanelLanguage || 'zh-CN');
+        } else {
+          unmountMainCapsule();
+          unmountClassicTopbarStrip();
+        }
+      } catch { }
+    }
     try { syncTopbarPluginUpdatePill(); } catch { }
     const tbRes = { mounted: false };
     return { active: true, rightPane: rpRes, topbar: tbRes, ctxModel, qModel };
@@ -67624,6 +67636,14 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           skipAutoOpenOverview: Boolean(opts.skipAutoOpenOverview)
         });
       } catch { }
+      try {
+        if (!isModeFeatureEnabled('topbarUsage', 'compact')) {
+          unmountMainCapsule?.();
+          unmountClassicTopbarStrip?.();
+        } else if (!opts.skipRender && !opts.deferFullRender) {
+          syncTopbarUsageStrip?.(currentPanelLanguage || 'zh-CN');
+        }
+      } catch { }
     } else {
       try {
         if (!isModeFeatureEnabled('topbarUsage', 'full')) {
@@ -67656,13 +67676,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         try { void setSessionStatusPillEnabled?.(false, { persist: true }); } catch { }
       }
     }
+    if ((m === 'full' || m === 'compact') && nextVal && featureKey === 'topbarUsage' && topbarUsageStyle === 'off') {
+      topbarUsageStyle = 'capsule';
+      mainCapsuleEnabled = true;
+      extraPersistPatch.topbarUsageStyle = 'capsule';
+      extraPersistPatch.mainCapsuleEnabled = true;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('ag_topbar_usage_style', 'capsule');
+          localStorage.setItem('ag_main_capsule_enabled', 'true');
+        }
+      } catch { }
+    }
     if (m === 'full' && nextVal) {
-      if (featureKey === 'topbarUsage' && topbarUsageStyle === 'off') {
-        topbarUsageStyle = 'capsule';
-        mainCapsuleEnabled = true;
-        extraPersistPatch.topbarUsageStyle = 'capsule';
-        try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_topbar_usage_style', 'capsule'); } catch { }
-      } else if (featureKey === 'radialOrb' && !radialOrbEnabled) {
+      if (featureKey === 'radialOrb' && !radialOrbEnabled) {
         radialOrbEnabled = true;
         extraPersistPatch.radialOrbEnabled = true;
         try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_radial_orb_enabled', '1'); } catch { }
@@ -67822,8 +67849,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         try { restoreAllHostInlineLayoutStyles?.(null, { preserveNativeOcclusion: false }); } catch { }
         clearResidualAuxPanelOcclusion();
       }
-      try { unmountMainCapsule?.(); } catch { }
-      try { unmountClassicTopbarStrip?.(); } catch { }
+      if (!isModeFeatureEnabled('topbarUsage', 'compact')) {
+        try { unmountMainCapsule?.(); } catch { }
+        try { unmountClassicTopbarStrip?.(); } catch { }
+      }
       cleanupCompactResidualAuxShellAndVoid({ collapseEmptyAux: !closedAuxInfo?.clickedCloseAux });
       applyCompactSilentHostShell();
       const auxBarCompact = el('dock-aux-context-bar');
@@ -67833,6 +67862,9 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         skipRender: true,
         skipAutoOpenOverview: Boolean(opts.deferCompactOverviewReveal)
       });
+      if (isModeFeatureEnabled('topbarUsage', 'compact')) {
+        try { syncTopbarUsageStrip?.(currentPanelLanguage || 'zh-CN'); } catch { }
+      }
       if (!opts.fromSettingsLoad && !opts.deferCompactOverviewReveal) {
         try {
           revealCompactOverviewPaneIfClosed({
@@ -69272,6 +69304,76 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     } catch { }
   }
 
+  function syncTopbarUsageStrip(langTag = (currentPanelLanguage || 'zh-CN')) {
+    if (state.disposed || state.pluginSuspended || pluginToggleGate?.isSuspended?.()) {
+      try { unmountMainCapsule(); } catch { }
+      try { unmountClassicTopbarStrip(); } catch { }
+      return;
+    }
+    if (!isModeFeatureEnabled('topbarUsage')) {
+      unmountMainCapsule();
+      unmountClassicTopbarStrip();
+      return;
+    }
+    const mtbMod = typeof window !== 'undefined' ? window.AGMorphIndicatorToolbar : null;
+    if (!mtbMod || typeof mtbMod.createMorphIndicatorToolbarController !== 'function' || typeof document?.createElement !== 'function') {
+      return;
+    }
+    if (morphToolbarCtrl) {
+      try { morphToolbarCtrl.destroy?.(); } catch { }
+      morphToolbarCtrl = null;
+    }
+    try {
+      const legacyWrap = shadow?.getElementById?.('ag-topbar-morph-wrap');
+      if (legacyWrap) legacyWrap.remove?.();
+    } catch { }
+
+    const effQuotaView = typeof computeEffectiveQuotaView === 'function' ? computeEffectiveQuotaView(Date.now()) : null;
+    const primaryPool = effQuotaView?.activePool
+      || effQuotaView?.pools?.find?.(p => p.poolKey === effQuotaView?.currentModel?.poolKey)
+      || effQuotaView?.pools?.[0]
+      || null;
+    const b5 = primaryPool?.buckets?.find?.(b => b.windowKey === '5h' || b.windowShort === '5h') || null;
+    const b7 = primaryPool?.buckets?.find?.(b => b.windowKey === 'weekly' || b.windowShort === '7d') || null;
+    const quotaStatus5h = primaryPool?.noPermission ? 'no_permission' : (effQuotaView?.syncState === 'stale' ? 'stale' : null);
+    const quotaStatus7d = primaryPool?.noPermission ? 'no_permission' : (effQuotaView?.syncState === 'stale' ? 'stale' : null);
+    const scopeKeyNow = `${(typeof quotaState !== 'undefined' && quotaState?.accountScopeKey) || 'default'}::${state.route || 'none'}`;
+    const effectiveCliHex = (typeof customColors === 'object' && customColors?.cliIcon) || cliIconCustomColor || '#3274f6';
+    const isSessionLockedNow = Boolean(el('btn-dock-aux-lock')?.getAttribute?.('data-locked') === 'true');
+    const topbarCacheSummary = computeSessionCacheHitSummarySafe(resolveActivePaneSessionCalls());
+    const sharedSnapshot = {
+      lang: langTag,
+      scopeKey: scopeKeyNow,
+      poolTitle: primaryPool?.title || '',
+      quotaWindowMode: quotaBadgeWindowMode,
+      quota5h: b5 ? { remainingFraction: b5.remainingFraction, status: quotaStatus5h } : (quotaStatus5h ? { status: quotaStatus5h } : null),
+      quota7d: b7 ? { remainingFraction: b7.remainingFraction, status: quotaStatus7d } : (quotaStatus7d ? { status: quotaStatus7d } : null),
+      contextUsed: state.latest?.actual ?? state.latest?.postCompactEstimate ?? null,
+      contextBudget: state.latest?.budget ?? state.latest?.serviceLimit ?? null,
+      cacheHitPct: topbarCacheSummary?.cacheHitPct ?? null,
+      ...getMainCapsuleSpeedSnapshot(),
+      cliColorMode: cliIconColorMode,
+      cliCustomColor: effectiveCliHex,
+      sessionLocked: isSessionLockedNow,
+      reducedMotion: typeof isReducedMotionPreferred === 'function'
+        ? isReducedMotionPreferred()
+        : Boolean(window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+    };
+    if (!isModeFeatureEnabled('topbarUsage')) {
+      unmountMainCapsule();
+      unmountClassicTopbarStrip();
+    } else if (topbarUsageStyle === 'classic' && hasAnyClassicTopbarUnitEnabled()) {
+      unmountMainCapsule();
+      mountOrUpdateClassicTopbarStrip(sharedSnapshot);
+    } else if (topbarUsageStyle === 'capsule') {
+      unmountClassicTopbarStrip();
+      mountOrUpdateMainCapsule(mtbMod, sharedSnapshot, langTag, scopeKeyNow);
+    } else {
+      unmountMainCapsule();
+      unmountClassicTopbarStrip();
+    }
+  }
+
   function syncAuxQuickSwitchAndMorphToolbar() {
     if (state.disposed || wsActiveDragging || inSyncAuxQuickSwitchAndMorphToolbar) return;
     if (state.pluginSuspended || pluginToggleGate?.isSuspended?.()) {
@@ -69284,8 +69386,10 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     try {
     try { syncOverviewModeToggle(); } catch { }
     if (displayMode === 'compact') {
-      try { unmountMainCapsule(); } catch { }
-      try { unmountClassicTopbarStrip(); } catch { }
+      if (!isModeFeatureEnabled('topbarUsage', 'compact')) {
+        try { unmountMainCapsule(); } catch { }
+        try { unmountClassicTopbarStrip(); } catch { }
+      }
       if (!compactFullOverlayOpen) {
         try {
           if (auxQuickSwitchCtrl) {
@@ -69300,6 +69404,11 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         } catch { }
       }
       try { syncCompactRightPaneAndTopbar(); } catch { }
+      try {
+        if (isModeFeatureEnabled('topbarUsage', 'compact')) {
+          syncTopbarUsageStrip(currentPanelLanguage || 'zh-CN');
+        }
+      } catch { }
       return;
     }
     try {
@@ -69369,62 +69478,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         }
       } catch { }
 
-      const mtbMod = typeof window !== 'undefined' ? window.AGMorphIndicatorToolbar : null;
-      if (mtbMod && typeof mtbMod.createMorphIndicatorToolbarController === 'function' && typeof document?.createElement === 'function') {
-        if (morphToolbarCtrl) {
-          try { morphToolbarCtrl.destroy?.(); } catch { }
-          morphToolbarCtrl = null;
-        }
-        try {
-          const legacyWrap = shadow?.getElementById?.('ag-topbar-morph-wrap');
-          if (legacyWrap) legacyWrap.remove?.();
-        } catch { }
-
-        const effQuotaView = typeof computeEffectiveQuotaView === 'function' ? computeEffectiveQuotaView(Date.now()) : null;
-        const primaryPool = effQuotaView?.activePool
-          || effQuotaView?.pools?.find?.(p => p.poolKey === effQuotaView?.currentModel?.poolKey)
-          || effQuotaView?.pools?.[0]
-          || null;
-        const b5 = primaryPool?.buckets?.find?.(b => b.windowKey === '5h' || b.windowShort === '5h') || null;
-        const b7 = primaryPool?.buckets?.find?.(b => b.windowKey === 'weekly' || b.windowShort === '7d') || null;
-        const quotaStatus5h = primaryPool?.noPermission ? 'no_permission' : (effQuotaView?.syncState === 'stale' ? 'stale' : null);
-        const quotaStatus7d = primaryPool?.noPermission ? 'no_permission' : (effQuotaView?.syncState === 'stale' ? 'stale' : null);
-        const scopeKeyNow = `${(typeof quotaState !== 'undefined' && quotaState?.accountScopeKey) || 'default'}::${state.route || 'none'}`;
-        const effectiveCliHex = (typeof customColors === 'object' && customColors?.cliIcon) || cliIconCustomColor || '#3274f6';
-        const isSessionLockedNow = Boolean(el('btn-dock-aux-lock')?.getAttribute?.('data-locked') === 'true');
-        const topbarCacheSummary = computeSessionCacheHitSummarySafe(resolveActivePaneSessionCalls());
-        const sharedSnapshot = {
-          lang: langTag,
-          scopeKey: scopeKeyNow,
-          poolTitle: primaryPool?.title || '',
-          quotaWindowMode: quotaBadgeWindowMode,
-          quota5h: b5 ? { remainingFraction: b5.remainingFraction, status: quotaStatus5h } : (quotaStatus5h ? { status: quotaStatus5h } : null),
-          quota7d: b7 ? { remainingFraction: b7.remainingFraction, status: quotaStatus7d } : (quotaStatus7d ? { status: quotaStatus7d } : null),
-          contextUsed: state.latest?.actual ?? state.latest?.postCompactEstimate ?? null,
-          contextBudget: state.latest?.budget ?? state.latest?.serviceLimit ?? null,
-          cacheHitPct: topbarCacheSummary?.cacheHitPct ?? null,
-          ...getMainCapsuleSpeedSnapshot(),
-          cliColorMode: cliIconColorMode,
-          cliCustomColor: effectiveCliHex,
-          sessionLocked: isSessionLockedNow,
-          reducedMotion: typeof isReducedMotionPreferred === 'function'
-            ? isReducedMotionPreferred()
-            : Boolean(window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-        };
-        if (displayMode === 'full' && !isModeFeatureEnabled('topbarUsage', 'full')) {
-          unmountMainCapsule();
-          unmountClassicTopbarStrip();
-        } else if (topbarUsageStyle === 'classic' && hasAnyClassicTopbarUnitEnabled()) {
-          unmountMainCapsule();
-          mountOrUpdateClassicTopbarStrip(sharedSnapshot);
-        } else if (topbarUsageStyle === 'capsule') {
-          unmountClassicTopbarStrip();
-          mountOrUpdateMainCapsule(mtbMod, sharedSnapshot, langTag, scopeKeyNow);
-        } else {
-          unmountMainCapsule();
-          unmountClassicTopbarStrip();
-        }
-      }
+      syncTopbarUsageStrip(langTag);
     } catch { }
     } finally {
       inSyncAuxQuickSwitchAndMorphToolbar = false;
@@ -70081,7 +70135,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   }
 
   function mountOrUpdateClassicTopbarStrip(sharedSnapshot) {
-    if (topbarUsageStyle !== 'classic' || !hasAnyClassicTopbarUnitEnabled() || (displayMode === 'full' && !isModeFeatureEnabled('topbarUsage', 'full')) || state.disposed || isHostMarketplaceActive()) {
+    if (topbarUsageStyle !== 'classic' || !hasAnyClassicTopbarUnitEnabled() || !isModeFeatureEnabled('topbarUsage') || state.disposed || isHostMarketplaceActive()) {
       unmountClassicTopbarStrip();
       return;
     }
@@ -71199,7 +71253,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
   }
 
   function mountOrUpdateMainCapsule(mtbMod, sharedSnapshot, langTag, scopeKeyNow) {
-    if (!mainCapsuleEnabled || (displayMode === 'full' && !isModeFeatureEnabled('topbarUsage', 'full')) || state.disposed || isHostMarketplaceActive()) {
+    if (!mainCapsuleEnabled || !isModeFeatureEnabled('topbarUsage') || state.disposed || isHostMarketplaceActive()) {
       unmountMainCapsule();
       return;
     }
@@ -84825,7 +84879,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
 
     if (isRealBrowserDomRuntime() && (!panel || panel.hidden) && !renderOpts.chargeBars) {
       renderComposerQuotaSummary(view, nowMs);
-      if (!renderOpts.skipTopbarSync && !state.disposed && displayMode === 'full' && isModeFeatureEnabled('topbarUsage', 'full')) {
+      if (!renderOpts.skipTopbarSync && !state.disposed && isModeFeatureEnabled('topbarUsage')) {
         if (topbarUsageStyle === 'capsule' || (topbarUsageStyle === 'classic' && (!classicTopbarHostEl || !classicTopbarHostEl.isConnected))) {
           try { syncAuxQuickSwitchAndMorphToolbar(); } catch { }
         }
@@ -85302,7 +85356,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         othersListEl.appendChild(card);
       }
     }
-    if (opts?.syncTopbar === true && !opts?.skipTopbarSync && !state.disposed && displayMode === 'full' && isModeFeatureEnabled('topbarUsage', 'full')) {
+    if (opts?.syncTopbar === true && !opts?.skipTopbarSync && !state.disposed && isModeFeatureEnabled('topbarUsage')) {
       if (topbarUsageStyle === 'capsule' || (topbarUsageStyle === 'classic' && (!classicTopbarHostEl || !classicTopbarHostEl.isConnected))) {
         try { syncAuxQuickSwitchAndMorphToolbar(); } catch { }
       }

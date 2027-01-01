@@ -2585,3 +2585,56 @@ test('Issue #458: 设置面板包含精简模式新会话自动展开开关，�
     '完整模式下该开关应跟随精简模式分组置灰提示仅精简模式生效'
   );
 });
+
+test('精简模式预设允许显式开启顶栏进度/额度条（默认保持关闭，开启即生效）', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-compact-topbar-preset-'));
+  try {
+    const initial = collector.getPluginSettings({ targetDir: tmpDir });
+    assert.equal(initial.displayModePresets.compact.topbarUsage, false, '精简模式顶栏默认仍应保持关闭');
+
+    const saved = collector.savePluginSettings({
+      displayModePresets: { compact: { topbarUsage: true } }
+    }, { targetDir: tmpDir });
+    assert.equal(saved.ok, true);
+
+    collector.savePluginSettings({
+      displayModePresets: { full: { profileHome: false } }
+    }, { targetDir: tmpDir });
+
+    const reloaded = collector.getPluginSettings({ targetDir: tmpDir });
+    assert.equal(reloaded.displayModePresets.compact.topbarUsage, true, '局部保存 full 预设不得覆盖 compact.topbarUsage');
+    assert.equal(reloaded.displayModePresets.full.profileHome, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  const settingsUiSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'context-settings-ui.js'), 'utf8');
+  assert.ok(!settingsUiSrc.includes("topbarItemOnTab.hidden = (nextTab === 'compact')"), '切换至精简模式预设标签时不得隐藏顶栏开关');
+  assert.ok(!settingsUiSrc.includes("topbarItemSync.hidden = (curEditMode === 'compact')"), '同步精简模式预设时不得隐藏顶栏开关');
+  assert.ok(settingsUiSrc.includes('if (topbarItemOnTab) topbarItemOnTab.hidden = false;'));
+  assert.ok(settingsUiSrc.includes('if (topbarItemSync) topbarItemSync.hidden = false;'));
+
+  const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'main.js'), 'utf8');
+  assert.match(
+    mainSrc,
+    /if\s*\(\s*modeNow\s*===\s*'compact'\s*\)\s*\{[\s\S]*?if\s*\(\s*featureKey\s*===\s*'topbarUsage'\s*\)\s*return Boolean\(presetOn && topbarUsageStyle !== 'off'\);/
+  );
+  assert.ok(
+    mainSrc.includes("if ((m === 'full' || m === 'compact') && nextVal && featureKey === 'topbarUsage' && topbarUsageStyle === 'off')"),
+    '在精简或完整模式开启 topbarUsage 且当前样式为 off 时应自动恢复为 capsule'
+  );
+  assert.ok(mainSrc.includes('function syncTopbarUsageStrip('), '应抽取复用的 syncTopbarUsageStrip 同步入口');
+  assert.ok(
+    mainSrc.includes("if (topbarUsageStyle !== 'classic' || !hasAnyClassicTopbarUnitEnabled() || !isModeFeatureEnabled('topbarUsage')"),
+    '经典顶栏条应依据当前模式的 topbarUsage 开关决定挂载'
+  );
+  assert.ok(
+    mainSrc.includes("if (!mainCapsuleEnabled || !isModeFeatureEnabled('topbarUsage')"),
+    '五槽位胶囊顶栏条应依据当前模式的 topbarUsage 开关决定挂载'
+  );
+  const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles.css'), 'utf8');
+  assert.ok(
+    stylesSrc.includes(':not([data-capsule-floating="true"])'),
+    '精简模式隐藏宿主子节点时必须放行顶栏弹出的浮动面板'
+  );
+});

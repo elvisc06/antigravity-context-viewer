@@ -14827,7 +14827,7 @@ input[type="range"].ag-cg-range:disabled,
             }
           }
           var topbarItemOnTab = presetEditor.querySelector('[data-preset-feature="topbarUsage"]');
-          if (topbarItemOnTab) topbarItemOnTab.hidden = (nextTab === 'compact');
+          if (topbarItemOnTab) topbarItemOnTab.hidden = false;
           presetTabWrap._agGlassPillCtrl?.sync?.({ animate: true });
         });
       }
@@ -17213,7 +17213,7 @@ input[type="range"].ag-cg-range:disabled,
         pSws[psi].setAttribute?.('aria-checked', pOn ? 'true' : 'false');
       }
       var topbarItemSync = presetEditorEl.querySelector ? presetEditorEl.querySelector('[data-preset-feature="topbarUsage"]') : null;
-      if (topbarItemSync) topbarItemSync.hidden = (curEditMode === 'compact');
+      if (topbarItemSync) topbarItemSync.hidden = false;
       var presetTabWrapSync = presetEditorEl.querySelector ? presetEditorEl.querySelector('[data-ag-ns-preset-tabs="true"]') : null;
       if (presetTabWrapSync) syncSegSlider(presetTabWrapSync);
     }

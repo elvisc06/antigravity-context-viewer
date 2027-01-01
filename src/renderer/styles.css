@@ -660,7 +660,7 @@
       -webkit-app-region: no-drag !important;
     }
 
-    :host([data-display-mode="compact"]:not([data-compact-full-overlay="true"]):not([data-studio-stage-overlay="true"])) > :not(.ag-mini-float-card):not(#panel-quota),
+    :host([data-display-mode="compact"]:not([data-compact-full-overlay="true"]):not([data-studio-stage-overlay="true"])) > :not(.ag-mini-float-card):not(#panel-quota):not([data-capsule-floating="true"]),
     :host([data-display-mode="compact"]:not([data-compact-full-overlay="true"]):not([data-studio-stage-overlay="true"])) #dock-aux-context-bar,
     :host([data-display-mode="compact"]:not([data-compact-full-overlay="true"]):not([data-studio-stage-overlay="true"])) #dock-aux-resizer,
     :host([data-display-mode="compact"]:not([data-compact-full-overlay="true"]):not([data-studio-stage-overlay="true"])) #dock-aux-inner-resizer,
