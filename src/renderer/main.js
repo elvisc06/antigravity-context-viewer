@@ -64749,6 +64749,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
         else if (hasLiveHttpBridge()) void callLiveBridgeJson('/open-external', { url: target }).catch(() => { try { window.open?.(target, '_blank'); } catch { } });
         else window.open?.(target, '_blank');
       },
+      onRequestAccountOverview: () => {
+        if (
+          state.disposed
+          || state.pluginSuspended
+          || !sidebarAccountWidgetEnabled
+          || accountsUiState.busy
+          || accountsUiState.overview?.switchInProgress
+          || accountsUiState.overview?.pendingRestartTargetEmail
+          || typeof refreshAccountsOverview !== 'function'
+        ) {
+          return null;
+        }
+        return refreshAccountsOverview({ silent: true, refreshAllRemote: false, force: true });
+      },
       onMenuOpen: () => {
         syncHostAccentCssVar?.();
         const nowAccentMs = Date.now();
@@ -64771,16 +64785,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       if (sidebarAccountWidgetEnabled) {
         if (!sidebarAccountCtrl && sidebarAccountCtrlConfig && typeof createSidebarAccountController === 'function') {
           sidebarAccountCtrl = createSidebarAccountController(sidebarAccountCtrlConfig);
-          let saMountedNow = false;
-          try { saMountedNow = Boolean(sidebarAccountCtrl.start({ watchDom: false })); } catch { }
-          if (saMountedNow) {
-            const saBootTimer = setTimeout(() => {
-              if (!state.disposed && sidebarAccountWidgetEnabled && !accountsUiState.overview && typeof refreshAccountsOverview === 'function') {
-                void refreshAccountsOverview({ silent: true, refreshAllRemote: false });
-              }
-            }, 60);
-            activeDisposers.add(() => clearTimeout(saBootTimer));
-          }
+          try { sidebarAccountCtrl.start({ watchDom: false }); } catch { }
         }
       } else if (sidebarAccountCtrl) {
         try { sidebarAccountCtrl.dispose?.(); } catch { }

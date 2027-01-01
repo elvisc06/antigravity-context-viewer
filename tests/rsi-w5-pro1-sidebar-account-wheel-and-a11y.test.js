@@ -873,3 +873,158 @@ test('R5-02C: openQuotaCard 键盘触发打开时焦点移入首个可操作按�
     env.restore();
   }
 });
+
+async function advanceTimerAndMicrotasks(t, ms) {
+  t.mock.timers.tick(ms);
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
+function appendNativeSettingsButton(env) {
+  const sidebar = env.doc.createElement('div');
+  sidebar.setAttribute('data-testid', 'left-sidebar');
+  sidebar._rect = { left: 0, top: 0, right: 240, bottom: 800, width: 240, height: 800 };
+  const btn = env.doc.createElement('button');
+  btn.setAttribute('data-testid', 'settings-button');
+  btn._rect = { left: 12, top: 730, right: 228, bottom: 766, width: 216, height: 36 };
+  sidebar.appendChild(btn);
+  env.doc.body.appendChild(sidebar);
+}
+
+test('R5-03A: delayed sidebar mount auto-loads active account across unresolved overview retries without opening menu', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const env = createMockEnvironment();
+  let ctrl = null;
+  try {
+    const stateObj = { lang: 'zh-CN', accounts: [] };
+    let calls = 0;
+    ctrl = createSidebarAccountController({
+      t: (k) => k,
+      getState: () => stateObj,
+      onRequestAccountOverview: async () => {
+        calls += 1;
+        if (calls === 1) return null;
+        stateObj.accounts = [calls === 2
+          ? { accountId: 'acc-b', name: 'Inactive', email: 'inactive@example.com', isActive: false }
+          : { accountId: 'acc-a', name: 'Recovered User', email: 'recovered@example.com', isActive: true }];
+        ctrl.render();
+        return { ok: true, accounts: stateObj.accounts };
+      }
+    });
+
+    assert.equal(ctrl.start({ watchDom: false }), false);
+    assert.equal(calls, 0);
+
+    appendNativeSettingsButton(env);
+    ctrl.scheduleSync();
+    await advanceTimerAndMicrotasks(t, 80);
+    assert.equal(ctrl.getStateForTest().mounted, true);
+    assert.equal(ctrl.getShadowRoot().getElementById('ag-sa-name').textContent, 'sidebarAccount.unsigned');
+    assert.equal(calls, 0);
+
+    await advanceTimerAndMicrotasks(t, 60);
+    assert.equal(calls, 1);
+    assert.equal(ctrl.getShadowRoot().getElementById('ag-sa-name').textContent, 'sidebarAccount.unsigned');
+
+    await advanceTimerAndMicrotasks(t, 1600);
+    assert.equal(calls, 2);
+    assert.equal(ctrl.getShadowRoot().getElementById('ag-sa-name').textContent, 'sidebarAccount.unsigned');
+
+    await advanceTimerAndMicrotasks(t, 3200);
+    assert.equal(calls, 3);
+    assert.equal(ctrl.getShadowRoot().getElementById('ag-sa-name').textContent, 'Recovered User');
+    assert.equal(ctrl.getStateForTest().menuOpen, false);
+
+    ctrl.syncMount();
+    await advanceTimerAndMicrotasks(t, 10000);
+    assert.equal(calls, 3);
+    assert.equal(ctrl.getStateForTest().pendingTimerCount, 0);
+  } finally {
+    ctrl?.dispose();
+    env.restore();
+    t.mock.timers.reset();
+  }
+});
+
+test('R5-03B: initial account load deduplicates in-flight sync, respects hidden/signed-out/dispose, and caps retries', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const env = createMockEnvironment();
+  let ctrl = null;
+  const makeCtrl = (st, onRequestAccountOverview) => createSidebarAccountController({
+    t: (k) => k,
+    getState: () => st,
+    onRequestAccountOverview
+  });
+  try {
+    // 1. Pre-resolved active account triggers zero fetches
+    let preCalls = 0;
+    ({ ctrl } = mountSidebarFixture(env, { callbacks: { onRequestAccountOverview: async () => { preCalls += 1; } } }));
+    assert.equal(ctrl.getStateForTest().pendingTimerCount, 0);
+    await advanceTimerAndMicrotasks(t, 5000);
+    assert.equal(preCalls, 0);
+    ctrl.dispose();
+
+    // 2. Immediate mount with slow in-flight request deduplicates repeated syncMount and fetches once
+    const slowState = { lang: 'zh-CN', accounts: [] };
+    let slowCalls = 0;
+    let resolveSlow = null;
+    ctrl = makeCtrl(slowState, () => new Promise((resolve) => { slowCalls += 1; resolveSlow = resolve; }));
+    assert.equal(ctrl.start({ watchDom: false }), true);
+    t.mock.timers.tick(60);
+    ctrl.syncMount();
+    ctrl.syncMount({ forceScan: true });
+    t.mock.timers.tick(5000);
+    assert.equal(slowCalls, 1);
+    slowState.accounts = [{ accountId: 'acc-2', name: 'Loaded Once', email: 'once@example.com', isActive: true }];
+    ctrl.render();
+    resolveSlow({ ok: true, accounts: slowState.accounts });
+    await advanceTimerAndMicrotasks(t, 5000);
+    assert.equal(ctrl.getShadowRoot().getElementById('ag-sa-name').textContent, 'Loaded Once');
+    assert.equal(slowCalls, 1);
+    ctrl.dispose();
+
+    // 3. Hidden document stays silent until visible, then caps persistent failures at 3 attempts
+    env.doc.hidden = true;
+    env.doc.visibilityState = 'hidden';
+    let capCalls = 0;
+    ctrl = makeCtrl({ lang: 'zh-CN', accounts: [] }, async () => {
+      capCalls += 1;
+      if (capCalls === 2) throw new Error('transient');
+      return null;
+    });
+    assert.equal(ctrl.start({ watchDom: false }), true);
+    assert.equal(ctrl.getStateForTest().pendingTimerCount, 0);
+    await advanceTimerAndMicrotasks(t, 5000);
+    assert.equal(capCalls, 0);
+
+    env.doc.hidden = false;
+    env.doc.visibilityState = 'visible';
+    env.doc.dispatchEvent({ type: 'visibilitychange' });
+    await advanceTimerAndMicrotasks(t, 60);
+    await advanceTimerAndMicrotasks(t, 1600);
+    await advanceTimerAndMicrotasks(t, 3200);
+    ctrl.syncMount();
+    await advanceTimerAndMicrotasks(t, 10000);
+    assert.equal(capCalls, 3);
+    assert.equal(ctrl.getStateForTest().pendingTimerCount, 0);
+    ctrl.dispose();
+
+    // 4. Dispose before timer fires and explicit signed-out both prevent fetches
+    let cancelCalls = 0;
+    ctrl = makeCtrl({ lang: 'zh-CN', accounts: [] }, async () => { cancelCalls += 1; });
+    assert.equal(ctrl.start({ watchDom: false }), true);
+    ctrl.dispose();
+    assert.equal(ctrl.getStateForTest().pendingTimerCount, 0);
+    await advanceTimerAndMicrotasks(t, 5000);
+    assert.equal(cancelCalls, 0);
+
+    let signedOutCalls = 0;
+    ctrl = makeCtrl({ lang: 'zh-CN', accounts: [], explicitSignedOut: true }, async () => { signedOutCalls += 1; });
+    assert.equal(ctrl.start({ watchDom: false }), true);
+    await advanceTimerAndMicrotasks(t, 5000);
+    assert.equal(signedOutCalls, 0);
+  } finally {
+    ctrl?.dispose();
+    env.restore();
+    t.mock.timers.reset();
+  }
+});

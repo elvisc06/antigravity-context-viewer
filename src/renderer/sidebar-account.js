@@ -138,7 +138,8 @@ function createSidebarAccountController(deps = {}) {
     onSelectLanguage = null,
     onOpenSupportUrl = null,
     onMenuOpen = null,
-    onOpenProfileHome = null
+    onOpenProfileHome = null,
+    onRequestAccountOverview = null
   } = deps;
 
   const HOST_ID = 'ag-sidebar-account-host';
@@ -175,7 +176,12 @@ function createSidebarAccountController(deps = {}) {
   let observedSidebarToggleEl = null;
   let observedSidebarSheetEl = null;
   let observedPeekSurfaceEl = null;
+  const SA_INITIAL_ACCOUNT_RETRY_DELAYS_MS = [60, 1600, 3200];
   let syncTimer = null;
+  let initialAccountLoadTimer = null;
+  let initialAccountLoadAttempt = 0;
+  let initialAccountLoadInFlight = false;
+  let initialAccountLoadDone = false;
   let closeAnimTimer = null;
   let closeTransitionCleanup = null;
   let languageCloseTimer = null;
@@ -5381,19 +5387,104 @@ ${sharedTierBadgeCss}
     return Boolean(email || accountId || name);
   }
 
+  function isExplicitSignedOutState(st) {
+    return Boolean(
+      st && (
+        st.explicitSignedOut === true
+        || st.signedOut === true
+        || st.loggedOut === true
+        || st.authCleared === true
+        || st.removedActiveAccount === true
+      )
+    );
+  }
+
+  function hasResolvedAccountForStartup(st) {
+    if (isExplicitSignedOutState(st)) return true;
+    const accounts = Array.isArray(st?.accounts) ? st.accounts : [];
+    const rawActiveAcc = accounts.find((a) => a && a.isActive) || st?.activeAccount || null;
+    return saHasValidAccountIdentity(rawActiveAcc);
+  }
+
+  function clearInitialAccountLoadTimer() {
+    if (initialAccountLoadTimer) {
+      clearTimeout(initialAccountLoadTimer);
+      initialAccountLoadTimer = null;
+    }
+  }
+
+  function markInitialAccountLoadDone() {
+    initialAccountLoadDone = true;
+    initialAccountLoadAttempt = SA_INITIAL_ACCOUNT_RETRY_DELAYS_MS.length;
+    clearInitialAccountLoadTimer();
+  }
+
+  function scheduleInitialAccountLoad() {
+    if (disposed || initialAccountLoadDone || initialAccountLoadInFlight || initialAccountLoadTimer) return;
+    if (typeof onRequestAccountOverview !== 'function') return;
+    if (!mountedOk || !hostEl || !hostEl.isConnected) return;
+    if (initialAccountLoadAttempt >= SA_INITIAL_ACCOUNT_RETRY_DELAYS_MS.length) {
+      initialAccountLoadDone = true;
+      return;
+    }
+    if (hasResolvedAccountForStartup(getState())) {
+      markInitialAccountLoadDone();
+      return;
+    }
+    if (isDocHidden()) {
+      pendingVisibilitySync = true;
+      return;
+    }
+    const delayMs = SA_INITIAL_ACCOUNT_RETRY_DELAYS_MS[initialAccountLoadAttempt];
+    initialAccountLoadTimer = setTimeout(() => {
+      initialAccountLoadTimer = null;
+      if (disposed || initialAccountLoadDone || initialAccountLoadInFlight) return;
+      if (!mountedOk || !hostEl || !hostEl.isConnected) return;
+      if (isDocHidden()) {
+        pendingVisibilitySync = true;
+        return;
+      }
+      if (hasResolvedAccountForStartup(getState())) {
+        markInitialAccountLoadDone();
+        return;
+      }
+      initialAccountLoadAttempt += 1;
+      initialAccountLoadInFlight = true;
+      let reqPromise;
+      try {
+        reqPromise = Promise.resolve(onRequestAccountOverview());
+      } catch {
+        reqPromise = Promise.resolve(null);
+      }
+      reqPromise
+        .catch(() => null)
+        .finally(() => {
+          initialAccountLoadInFlight = false;
+          if (disposed || initialAccountLoadDone) return;
+          if (hasResolvedAccountForStartup(getState())) {
+            markInitialAccountLoadDone();
+            render(false);
+            return;
+          }
+          if (initialAccountLoadAttempt >= SA_INITIAL_ACCOUNT_RETRY_DELAYS_MS.length) {
+            initialAccountLoadDone = true;
+            return;
+          }
+          if (mountedOk && hostEl && hostEl.isConnected) {
+            scheduleInitialAccountLoad();
+          }
+        });
+    }, delayMs);
+  }
+
   function render(force = false, opts = {}) {
     if (disposed || !shadowRoot) return;
     updateCompactAttr();
     const st = getState() || {};
     const accounts = Array.isArray(st.accounts) ? st.accounts : [];
-    const explicitSignedOut = Boolean(
-      st.explicitSignedOut === true
-      || st.signedOut === true
-      || st.loggedOut === true
-      || st.authCleared === true
-      || st.removedActiveAccount === true
-    );
+    const explicitSignedOut = isExplicitSignedOutState(st);
     if (explicitSignedOut) {
+      markInitialAccountLoadDone();
       lastKnownActiveAcc = null;
       lastKnownActiveAtMs = 0;
       lastKnownPlanInfo = null;
@@ -5405,6 +5496,7 @@ ${sharedTierBadgeCss}
     let activeAcc = null;
     usingLkgActiveAccount = false;
     if (saHasValidAccountIdentity(rawActiveAcc)) {
+      markInitialAccountLoadDone();
       activeAcc = rawActiveAcc;
       lastKnownActiveAcc = { ...rawActiveAcc };
       lastKnownActiveAtMs = nowRenderMs;
@@ -7434,6 +7526,9 @@ ${sharedTierBadgeCss}
         }
       }
     }
+    if (mountedOk) {
+      scheduleInitialAccountLoad();
+    }
     return mountedOk;
   }
 
@@ -7538,6 +7633,10 @@ ${sharedTierBadgeCss}
         if (isDocHidden()) {
           if (isClosing) closeMenu(false, true);
           if (quotaCardCloseTimer) closeQuotaCard(false, true);
+          if (initialAccountLoadTimer) {
+            clearInitialAccountLoadTimer();
+            pendingVisibilitySync = true;
+          }
           syncThinkingObserverState();
           return;
         }
@@ -7861,6 +7960,10 @@ ${sharedTierBadgeCss}
     try { popoverHostEl?.removeAttribute?.(LITE_MODE_ATTR); } catch { }
     try { quotaPortalHostEl?.removeAttribute?.(LITE_MODE_ATTR); } catch { }
     clearRefreshVisualTimers();
+    clearInitialAccountLoadTimer();
+    initialAccountLoadInFlight = false;
+    initialAccountLoadDone = true;
+    initialAccountLoadAttempt = SA_INITIAL_ACCOUNT_RETRY_DELAYS_MS.length;
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     if (closeAnimTimer) { clearTimeout(closeAnimTimer); closeAnimTimer = null; }
     if (languageCloseTimer) { clearTimeout(languageCloseTimer); languageCloseTimer = null; }
@@ -8027,6 +8130,7 @@ ${sharedTierBadgeCss}
       hasVisibilityListener: Boolean(visibilityChangeHandler),
       hasSyncTimer: Boolean(syncTimer),
       pendingTimerCount: (syncTimer ? 1 : 0)
+        + (initialAccountLoadTimer ? 1 : 0)
         + (closeAnimTimer ? 1 : 0)
         + (languageCloseTimer ? 1 : 0)
         + (quotaCardCloseTimer ? 1 : 0)
