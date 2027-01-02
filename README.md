@@ -29,7 +29,7 @@
 <p align="center">Inspect individual requests in Antigravity. Track token usage, quota and model speed in a local ledger.</p>
 
 <!-- BEGIN_LATEST_RELEASE_MID -->
-<p align="center"><b>Latest v1.2.48 (2027-01-02)</b> · T3-style inline Quote &amp; Comment selection popover, Side-Question draft isolation, 1-time CloudCode tunnel handshake retry, mid-session host locale auto-heal &amp; Google Translate 429 fallback · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
+<p align="center"><b>Latest v1.2.49 (2027-01-02)</b> · Fix pricing subprocess traffic loop &amp; ls-watchdog false alarms, live sidecar account countdowns &amp; partial-refresh toasts, 4-level plugin global font size scaling &amp; slimmer settings rail · <a href="docs/RELEASE_NOTES.md">Release Notes</a></p>
 <!-- END_LATEST_RELEASE_MID -->
 
 <p align="center"><b><a href="#install">Install</a> &nbsp; · &nbsp; <a href="#tour">Explore</a> &nbsp; · &nbsp; <a href="#configure">Configure</a> &nbsp; · &nbsp; <a href="#agents">Agent setup</a> &nbsp; · &nbsp; <a href="#contributing">Contributing</a> &nbsp; · &nbsp; <a href="https://github.com/elvisc06/antigravity-context-viewer/releases">Releases</a></b></p>
