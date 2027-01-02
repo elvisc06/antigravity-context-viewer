@@ -4663,6 +4663,12 @@
       return ['compact', 'standard', 'large'].includes(saved) ? saved : 'standard';
     } catch { return 'standard'; }
   })();
+  let panelFontScale = (() => {
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('ag_panel_font_scale') : null;
+      return ['compact', 'standard', 'large', 'xlarge'].includes(saved) ? saved : 'standard';
+    } catch { return 'standard'; }
+  })();
   let composerBarAlign = (() => {
     try {
       const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('ag_composer_bar_align') : null;
@@ -4739,16 +4745,18 @@
   let lastAppliedBarTypographySig = '';
   function applyBarTypographyAndContrastPrefs(opts = {}) {
     try {
-      const nextSig = `${barFontScale}|${footerContrast}|${composerBarAlign}`;
+      const nextSig = `${barFontScale}|${panelFontScale}|${footerContrast}|${composerBarAlign}`;
       const force = Boolean(opts && opts.force);
       const docRoot = typeof document !== 'undefined' ? document.documentElement : null;
       if (docRoot) {
         setAttrIfChanged(docRoot, 'data-ag-bar-font-scale', barFontScale);
+        setAttrIfChanged(docRoot, 'data-ag-panel-font-scale', panelFontScale);
         setAttrIfChanged(docRoot, 'data-ag-composer-bar-align', composerBarAlign);
         setAttrIfChanged(docRoot, 'data-ag-footer-contrast', footerContrast);
       }
       if (host) {
         setAttrIfChanged(host, 'data-ag-bar-font-scale', barFontScale);
+        setAttrIfChanged(host, 'data-ag-panel-font-scale', panelFontScale);
         setAttrIfChanged(host, 'data-ag-composer-bar-align', composerBarAlign);
         setAttrIfChanged(host, 'data-ag-footer-contrast', footerContrast);
       }
@@ -40385,7 +40393,7 @@
             try {
               lsWatchdogCtrl?.noteStartCascadeBegin?.({
                 previousRouteId: state.route || '',
-                workspacePath: state.scan?.workspacePath || '',
+                workspacePath: state.route ? '' : (state.scan?.workspacePath || ''),
                 knownCascadeIds: collectKnownCascadeIdsForWatchdog(),
                 inFlight: true
               });
@@ -40458,12 +40466,16 @@
         try {
           const response = await origFetch.call(this, resource, init);
           if (trackedStartCascade) {
+            const okStart = Boolean(response && response.ok !== false);
+            const stStart = Number(response?.status || 0);
             try {
-              lsWatchdogCtrl?.noteStartCascadeSettled?.({
-                ok: Boolean(response && response.ok !== false),
-                httpStatus: Number(response?.status || 0),
-                cascadeId: ''
-              });
+              lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: okStart, httpStatus: stStart, cascadeId: '' });
+              if (okStart && typeof response?.clone === 'function') {
+                void response.clone().text().then((rawTxt) => {
+                  const m = String(rawTxt || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+                  if (m) lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok: true, httpStatus: stStart, cascadeId: m[0] });
+                }).catch(() => { });
+              }
             } catch { }
           }
           if (trackedSendCascadeId) {
@@ -40553,7 +40565,7 @@
             try {
               lsWatchdogCtrl?.noteStartCascadeBegin?.({
                 previousRouteId: state.route || '',
-                workspacePath: state.scan?.workspacePath || '',
+                workspacePath: state.route ? '' : (state.scan?.workspacePath || ''),
                 knownCascadeIds: collectKnownCascadeIdsForWatchdog(),
                 inFlight: true
               });
@@ -40612,7 +40624,16 @@
           this.addEventListener('load', () => {
             const st = Number(this.status || 0);
             const ok = !(st >= 400);
-            if (trackedXhrStart) try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok, httpStatus: st }); } catch { }
+            if (trackedXhrStart) {
+              let xhrStartCid = '';
+              try {
+                if (!this.responseType || this.responseType === 'text') {
+                  const m = String(this.responseText || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+                  if (m) xhrStartCid = m[0];
+                }
+              } catch { }
+              try { lsWatchdogCtrl?.noteStartCascadeSettled?.({ ok, httpStatus: st, cascadeId: xhrStartCid }); } catch { }
+            }
             if (trackedXhrSendCid) try { lsWatchdogCtrl?.noteSendSettled?.({ cascadeId: trackedXhrSendCid, ok, httpStatus: st }); } catch { }
           }, { once: true });
         }
@@ -53522,6 +53543,12 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             }, { persist: false });
           }
           let barPrefsChanged = !lastAppliedBarTypographySig;
+          const savedPanelFont = settingsRes.panelFontScale || p.panelFontScale;
+          if (['compact', 'standard', 'large', 'xlarge'].includes(savedPanelFont) && savedPanelFont !== panelFontScale) {
+            panelFontScale = savedPanelFont;
+            barPrefsChanged = true;
+            try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_panel_font_scale', panelFontScale); } catch { }
+          }
           if (['compact', 'standard', 'large'].includes(p.barFontScale) && p.barFontScale !== barFontScale) {
             barFontScale = p.barFontScale;
             barPrefsChanged = true;
@@ -62603,6 +62630,7 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
             litePerformanceMode: Boolean(litePerformanceMode),
             composerGlowEnabled: Boolean(composerGlowConfig?.enabled),
             windowSurfaceTone: typeof getWindowSurfaceTone === 'function' ? getWindowSurfaceTone() : 'lighter',
+            panelFontScale,
             cliIconColorMode,
             topbarMode,
             mainCapsuleEnabled: Boolean(mainCapsuleEnabled),
@@ -63153,6 +63181,19 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           if (Boolean(value)) {
             setAutoQuotaSettingsUnified({ directBackupAccountQuotaQueryEnabled: true }, { persist: true });
             void setNextPromptEnabledState(true, { persist: true });
+          }
+          return;
+        }
+        if (key === 'panelFontScale') {
+          if (['compact', 'standard', 'large', 'xlarge'].includes(value)) {
+            const changed = value !== panelFontScale;
+            panelFontScale = value;
+            try { if (typeof localStorage !== 'undefined') localStorage.setItem('ag_panel_font_scale', panelFontScale); } catch { }
+            if (changed) {
+              applyBarTypographyAndContrastPrefs({ force: true });
+              void saveSettingsPayloadBridge?.({ panelFontScale, uiPreferences: { panelFontScale } });
+            }
+            syncHostSettingsUi();
           }
           return;
         }
@@ -94464,6 +94505,7 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
           monoNow: readMonoNowMs,
           hasMainAlertPushChannel,
           checkLsHealth: (probePayload) => invokeLsBridgeEndpoint('checkLsHealth', '/check-ls-health', {
+            activeModel: String(state.selectedModelId || state.latest?.modelRaw || state.latest?.model || ''),
             ...(probePayload && typeof probePayload === 'object' ? probePayload : {}),
             documentHidden: Boolean(typeof document !== 'undefined' && document.hidden)
           }),
@@ -94741,7 +94783,10 @@ if (typeof dismissNextPromptSuggestion === 'function') dismissNextPromptSuggesti
         },
         invokeRecoveryAction: (payload) => invokeRecoveryBridge('/session-recovery-action', payload),
         checkLsHealth: async (payload) => {
-          const res = await invokeRecoveryBridge('/check-ls-health', payload);
+          const res = await invokeRecoveryBridge('/check-ls-health', {
+            activeModel: String(state.selectedModelId || state.latest?.modelRaw || state.latest?.model || ''),
+            ...(payload && typeof payload === 'object' ? payload : {})
+          });
           const hasMainPush = typeof window !== 'undefined' && typeof window.contextMeterAPI?.onLsHealthAlert === 'function';
           if (
             !hasMainPush

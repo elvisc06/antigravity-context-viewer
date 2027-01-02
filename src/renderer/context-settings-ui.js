@@ -2930,21 +2930,39 @@ const {
       winToneDesc: '统一控制分享工坊、弹窗与菜单相对客户端背景色的明暗层级，适配任意自定义主题',
       winToneLighter: '浅一度',
       winToneMatch: '同背景色',
-      winToneDarker: '深一度'
+      winToneDarker: '深一度',
+      panelFontTitle: '插件全局字号大小',
+      panelFontDesc: '统一缩放插件面板、设置页与侧栏看板的整体字号与行距，适配高分辨率屏幕阅读',
+      panelFontCompact: '紧凑',
+      panelFontStandard: '标准',
+      panelFontLarge: '偏大',
+      panelFontXlarge: '特大'
     }),
     'zh-TW': Object.freeze({
       winToneTitle: '外掛視窗底色層級',
       winToneDesc: '統一控制分享工坊、彈窗與選單相對用戶端背景色的明暗層級，適配任意自訂主題',
       winToneLighter: '淺一度',
       winToneMatch: '同背景色',
-      winToneDarker: '深一度'
+      winToneDarker: '深一度',
+      panelFontTitle: '外掛全域字級大小',
+      panelFontDesc: '統一縮放外掛面板、設定頁與側欄看板的整體字級與行距，適配高解析度螢幕閱讀',
+      panelFontCompact: '緊湊',
+      panelFontStandard: '標準',
+      panelFontLarge: '偏大',
+      panelFontXlarge: '特大'
     }),
     en: Object.freeze({
       winToneTitle: 'Plugin window surface tone',
       winToneDesc: 'Align all plugin dialogs, popovers and menus with your client background or step one shade lighter or darker',
       winToneLighter: '1 Step Lighter',
       winToneMatch: 'Match Background',
-      winToneDarker: '1 Step Darker'
+      winToneDarker: '1 Step Darker',
+      panelFontTitle: 'Plugin global font size',
+      panelFontDesc: 'Scale text and controls across plugin panels, embedded settings and sidebar boards for high-DPI displays',
+      panelFontCompact: 'Compact',
+      panelFontStandard: 'Default',
+      panelFontLarge: 'Large',
+      panelFontXlarge: 'Extra Large'
     })
   });
 
@@ -4732,12 +4750,16 @@ svg[hidden] {
 
 .ag-ns-smooth-shell {
   display: grid;
-  grid-template-columns: 204px minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: clamp(146px, 16.5vw, 166px) minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
   width: 100%;
   min-width: 0;
 }
+
+html[data-ag-panel-font-scale="compact"] .ag-ns-smooth-shell { zoom: 0.92; }
+html[data-ag-panel-font-scale="large"] .ag-ns-smooth-shell { zoom: 1.1; }
+html[data-ag-panel-font-scale="xlarge"] .ag-ns-smooth-shell { zoom: 1.2; }
 
 .ag-ns-smooth-rail {
   position: sticky;
@@ -4862,16 +4884,19 @@ svg[hidden] {
 
 .ag-ns-flat-tabs[data-ag-ns-smooth-vertical="true"] .ag-ns-flat-tab {
   width: 100%;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 11px;
-  border-radius: 9px;
+  height: 33px;
+  min-height: 33px;
+  padding: 0 8px;
+  border-radius: 8px;
   border: 1px solid transparent;
-  gap: 9px;
+  gap: 7px;
   font-size: 12.5px;
   font-weight: 400;
   justify-content: flex-start;
   text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ag-ns-text-secondary);
   background: transparent;
   box-shadow: none;
@@ -5010,8 +5035,8 @@ svg[hidden] {
 
 @container preferences (max-width: 670px) and (min-width: 601px) {
   .ag-ns-smooth-shell {
-    grid-template-columns: 194px minmax(0, 1fr);
-    gap: 18px;
+    grid-template-columns: 144px minmax(0, 1fr);
+    gap: 14px;
   }
 }
 
@@ -8877,6 +8902,21 @@ input[type="range"].ag-cg-range:disabled,
             <button type="button" id="ag-ns-btn-win-tone-lighter" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="lighter" data-value="lighter">浅一度</button>
             <button type="button" id="ag-ns-btn-win-tone-match" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="match" data-value="match">同背景色</button>
             <button type="button" id="ag-ns-btn-win-tone-darker" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="darker" data-value="darker">深一度</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ag-ns-row-panel-font-scale" class="ag-ns-row">
+        <div class="ag-ns-row-text">
+          <div id="ag-ns-title-panelFontScale" class="ag-ns-row-title">插件全局字号大小</div>
+          <div id="ag-ns-desc-panelFontScale" class="ag-ns-row-desc">统一缩放插件面板、设置页与侧栏看板的整体字号与行距，适配高分辨率屏幕阅读</div>
+        </div>
+        <div class="ag-ns-control">
+          <div class="ag-ns-seg" role="radiogroup" aria-labelledby="ag-ns-title-panelFontScale" aria-describedby="ag-ns-desc-panelFontScale" data-ag-ns-seg="panelFontScale">
+            <button type="button" id="ag-ns-btn-panel-font-compact" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="compact" data-value="compact">紧凑</button>
+            <button type="button" id="ag-ns-btn-panel-font-standard" class="ag-ns-seg-btn is-active" role="radio" aria-checked="true" data-val="standard" data-value="standard">标准</button>
+            <button type="button" id="ag-ns-btn-panel-font-large" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="large" data-value="large">偏大</button>
+            <button type="button" id="ag-ns-btn-panel-font-xlarge" class="ag-ns-seg-btn" role="radio" aria-checked="false" data-val="xlarge" data-value="xlarge">特大</button>
           </div>
         </div>
       </div>
@@ -17177,6 +17217,12 @@ input[type="range"].ag-cg-range:disabled,
       setTextById('ag-ns-btn-win-tone-lighter', extraCopy.winToneLighter);
       setTextById('ag-ns-btn-win-tone-match', extraCopy.winToneMatch);
       setTextById('ag-ns-btn-win-tone-darker', extraCopy.winToneDarker);
+      setTextById('ag-ns-title-panelFontScale', extraCopy.panelFontTitle);
+      setTextById('ag-ns-desc-panelFontScale', extraCopy.panelFontDesc);
+      setTextById('ag-ns-btn-panel-font-compact', extraCopy.panelFontCompact);
+      setTextById('ag-ns-btn-panel-font-standard', extraCopy.panelFontStandard);
+      setTextById('ag-ns-btn-panel-font-large', extraCopy.panelFontLarge);
+      setTextById('ag-ns-btn-panel-font-xlarge', extraCopy.panelFontXlarge);
       var cliSwatchBtn = byId(root, 'ag-ns-swatch-cliIcon');
       if (cliSwatchBtn) cliSwatchBtn.setAttribute('aria-label', extraCopy.cliColorPickAria);
       setTextById('ag-ns-title-auxCoexistMode', extraCopy.auxCoexistTitle);
@@ -25905,6 +25951,14 @@ input[type="range"].ag-cg-range:disabled,
       subpage: 'appearance',
       targetId: 'ag-ns-row-window-surface-tone',
       keywords: ['window', 'popover', 'dialog', 'surface', 'tone', 'lighter', 'darker', 'match', '窗口底色', '弹窗颜色', '浅一度', '深一度', '同背景色', '跟随背景']
+    });
+    add({
+      id: 'appearance.panelFontScale',
+      label: extra.panelFontTitle,
+      description: extra.panelFontDesc,
+      subpage: 'appearance',
+      targetId: 'ag-ns-row-panel-font-scale',
+      keywords: ['font', 'size', 'scale', 'zoom', 'dpi', '字号', '字体大小', '全局字号', '缩放', '放大', '高分屏']
     });
     add({
       id: 'appearance.cliIconColorMode',

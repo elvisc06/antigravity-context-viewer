@@ -1,40 +1,56 @@
-# v1.2.48
+# v1.2.49
 
 <details open>
 <summary><b>简体中文</b></summary>
 
 ### 本次提供以下安装包
 
-- **插件版** `antigravity-context-viewer_1.2.48_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
-- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.48_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
-- **标准版** `antigravity-context-viewer_1.2.48_<os>_<arch>.zip`. 保持原有安装与使用方式.
-- **VS Code 扩展包** `antigravity-context-viewer_1.2.48.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
+- **插件版** `antigravity-context-viewer_1.2.49_plugin.zip`. 跨平台通用, 解压后目录名为 `context-viewer`, 放入 `~/.gemini/config/plugins/` 后在 Antigravity 左侧 Customizations / Plugins 中启用即可.
+- **旧版自动更新兼容包** `antigravity-context-viewer_1.2.49_native-plugin.zip`. 供留在 `context-meter` 文件夹的旧版插件应用内自动更新使用. 手动下载插件版请优先选择上方的 `_plugin.zip`.
+- **标准版** `antigravity-context-viewer_1.2.49_<os>_<arch>.zip`. 保持原有安装与使用方式.
+- **VS Code 扩展包** `antigravity-context-viewer_1.2.49.vsix`. 供 Visual Studio Code 通过 `code --install-extension` 或从 VSIX 安装使用, 并写入同一份 `checksums.txt`.
 
 ### 主要更新
 
-- **新增 T3 式对话划词「引用并评论」内联浮层、原生引用条草稿备份与侧面提问草稿隔离** `#161`, 感谢 `@HXHXXYXH`. 在对话正文中划词选中文本即弹出「引用并评论」胶囊, 点击后展开内联评论框填写评价、见解或修改意见, 按 Enter 或点击插入自动以标准引用块与批注格式写入或连续多段追加到主输入框并同步持久化草稿. 同时支持自动提取输入框原生引用条一并写入草稿备份, 并将右侧侧面提问输入框与主会话待发保险箱彻底隔离不再误弹草稿恢复横幅.
-- **免 TUN 代理隧道建连与 TLS 握手瞬断自动快速重试一次** `#161`, 感谢 `@HXHXXYXH`. 当上游代理隧道在尚未发出业务请求头与请求体前遇到偶发建连重置或握手超时抖动时自动快速重试 1 次, 显著降低偶发网络波动直接弹出 502 `cloudcode_proxy_tunnel_error` 与 `Error Loading Models` 的概率.
-- **客户端运行中途偶发掉回英文界面自动静默自愈** `#161`, 感谢 `@HXHXXYXH`. 当用户已明确选定简中等非英文插件语言、而官方客户端在网络报错或后台服务重连后非用户操作意外回退英文时, 自动拦截反向覆盖并限频重新推送已选语言恢复客户端中文界面.
-- **步骤翻译在 Google `client=at` 触发 429 限流时自动回退备用节点** `#688`, 感谢 `@AsKy-XX`. 当首选 `client=at` 接口命中 429 限流时自动切至独立限额池的 `client=dict-chrome-ex` 节点继续完成翻译, 仅当双节点均限流时才进入冷却窗口, 继续优化.
+- **修复价格表缓存过期后短命扫描子进程反复下载导致高代理流量消耗的问题** `#689`, 感谢 `@sanshi-aaa`. 禁止历史扫描短命子进程自动发起在线价格表拉取、补齐跨进程持久化冷却锁, 并为价格源请求启用 `gzip`、`br` 与 `deflate` 压缩解压, 彻底消除缓存满 24 小时后后台重复拉取大体积未压缩 JSON 的竞态循环.
+- **修复语言服务看门狗新建对话循环误报与高思考深度、大文件生成静默卡死误报** `#696`, 感谢 `@zyan6835-ops`. 从 `StartCascade` 响应提取新建会话 ID 立即消警、为待确认启动状态补齐 3 分钟过期上限并在首条发送或点击忽略后主动清理、加固 `start_cascade_sla` 跨项目与竞态时间字段识别, 同时针对 `XHigh` 深度思考模型及大体积文件写入步骤自动放宽等待与生成阈值至 210 秒与 270 秒.
+- **修复仅侧栏多账号看板「刷新全部」吞掉拦截提示与备用号 7 天倒计时不递减的问题** `#693`, 感谢 `@china-ztl`. 部分账号因直连风控策略跳过时不再静默亮起成功绿勾并即时弹出原因提示、备用账号重置倒计时优先按本地 `resetTimeIso` 动态递减计算, 同时将侧栏底部提示条升级为视口右下角悬浮提示避免滚出屏幕错过反馈.
+- **新增「插件全局字号大小」四档缩放设置并收窄嵌入设置页左栏留白** `#690` `#161`, 感谢 `@TimeseekerKK` `@LW-Arqiu1shz`. 在外观与布局设置新增紧凑、标准、偏大、特大四档全局字号缩放同步覆盖主面板、嵌入设置页与仅侧栏看板适配高分屏阅读, 并将嵌入官方设置页的插件左侧导航栏收紧约 40px 为右侧内容区释放更多横向空间, 继续优化.
 </details>
 
-<details id="v1248-en">
+<details id="v1249-en">
 <summary><b>English</b></summary>
 
 ### Included Packages
 
-- **Plugin Edition** `antigravity-context-viewer_1.2.48_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
-- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.48_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
-- **Standard Edition** `antigravity-context-viewer_1.2.48_<os>_<arch>.zip`. Preserves the standard installation flow.
-- **VS Code Extension** `antigravity-context-viewer_1.2.48.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
+- **Plugin Edition** `antigravity-context-viewer_1.2.49_plugin.zip`. Cross-platform bundle extracting to `context-viewer/` inside `~/.gemini/config/plugins/` and activating from Antigravity Customizations / Plugins.
+- **Legacy Auto-Update Compatibility Bundle** `antigravity-context-viewer_1.2.49_native-plugin.zip`. Used for in-app auto-updates from older plugin installs remaining in the `context-meter` folder. For manual downloads, choose `_plugin.zip` above.
+- **Standard Edition** `antigravity-context-viewer_1.2.49_<os>_<arch>.zip`. Preserves the standard installation flow.
+- **VS Code Extension** `antigravity-context-viewer_1.2.49.vsix`. Installable in Visual Studio Code via `code --install-extension` or Install from VSIX, included in `checksums.txt`.
 
 ### Highlights
 
-- **Add T3-Style Inline "Quote & Comment" Selection Popover, Native Quote Chip Draft Backup & Side-Question Draft Isolation** `#161`, thanks `@HXHXXYXH`. Selecting conversation text now reveals a floating Quote & Comment trigger and inline comment popover to annotate excerpts and insert or append multiple `> quote` + comment blocks directly into the main composer with instant draft persistence, backs up native composer quote chips in drafts, and isolates Side-Question composers from the main session's pending-send vault to eliminate false recovery banners.
-- **Add 1-Time Fast Retry for Transient CloudCode Proxy Tunnel & TLS Handshake Resets** `#161`, thanks `@HXHXXYXH`. Automatically retries transient pre-request `connect_failed` and `timeout` tunnel errors once before surfacing `502 cloudcode_proxy_tunnel_error` and `Error Loading Models`.
-- **Auto-Heal Unsolicited Mid-Session Host Native Locale Drops Back to English** `#161`, thanks `@HXHXXYXH`. Detects unsolicited host native `i18n` resets back to default English after upstream errors or service reconnects outside user settings gestures, blocks plugin language overwrite, and rate-limited re-syncs the user's explicit locale back to the host client.
-- **Fall Back to `client=dict-chrome-ex` When Google Translate `client=at` Hits HTTP 429** `#688`, thanks `@AsKy-XX`. Transparently falls back to `translate.googleapis.com` `client=dict-chrome-ex` on `client=at` 429 responses before triggering the shared cooldown window, with continued optimizations.
+- **Fix Short-Lived History Scan Subprocesses Looping on Expired Pricing Catalog Downloads** `#689`, thanks `@sanshi-aaa`. Excluded short-lived history worker subprocesses from auto-triggering remote pricing syncs, persisted the 10-minute retry cooldown across processes, and enabled `gzip`, `br`, and `deflate` HTTP compression on pricing feeds.
+- **Fix `ls-watchdog` Infinite `start_confirmation_timed_out` Loop & False Positives on `XHigh` / Large File Writes** `#696`, thanks `@zyan6835-ops`. Extracted new `cascadeId`s from `StartCascade` responses, added a 3-minute TTL plus send/dismiss/host-live cleanup for `pendingStartCascade`, hardened `start_cascade_sla` timestamp and cross-workspace matching, and raised wait/generating thresholds to 210s/270s for `XHigh` deep-thinking models and large file-write tool steps.
+- **Fix Sidebar-Only Multi-Account Board Swallowing Partial Refresh Warnings & Frozen Backup Countdowns** `#693`, thanks `@china-ztl`. Surfaced policy-skip warnings instead of flashing a silent green checkmark on partial `Refresh All`, prioritized dynamic local `resetTimeIso` countdown calculation over cached static text, and pinned `#ag-sc-toast` to the viewport corner.
+- **Add 4-Level "Plugin Global Font Size" Scaling & Narrow Embedded Settings Navigation Rail** `#690` `#161`, thanks `@TimeseekerKK` `@LW-Arqiu1shz`. Added Compact, Default, Large, and Extra Large global font scaling across plugin panels, embedded settings, and sidebar-only boards for high-DPI displays, and narrowed the embedded plugin settings left rail by ~40px to give right-hand content more room, with continued optimizations.
 </details>
+
+## v1.2.49 (2027-01-02)
+
+### 中文说明
+
+- 修复价格缓存满 24 小时过期后短命历史扫描子进程反复下载价格表导致高代理流量消耗的问题 `#689`, 感谢 `@sanshi-aaa`. 禁止短命子进程触发在线价格同步、持久化跨进程冷却时间戳并开启 `gzip` 与 `br` 响应压缩解压.
+- 修复语言服务看门狗新建对话 `start_confirmation_timed_out` 缺少过期上限无限循环弹窗及 `XHigh` 高思考与大文件写入触发 75 秒或 120 秒误报的问题 `#696`, 感谢 `@zyan6835-ops`.
+- 修复仅侧栏多账号看板点击「刷新全部」时静默吞掉风控跳过提示、备用号 7 天重置倒计时卡在旧缓存文字不递减及底部提示条滚出视口不可见的问题 `#693`, 感谢 `@china-ztl`.
+- 新增紧凑、标准、偏大、特大四档「插件全局字号大小」缩放设置适配高分屏 `#161` 感谢 `@LW-Arqiu1shz`, 并收窄嵌入官方设置页的插件左侧导航栏释放右侧内容区空间 `#690` 感谢 `@TimeseekerKK`, 继续优化.
+
+### English
+
+- Fix short-lived history scan subprocesses repeatedly downloading uncompressed pricing feeds after 24h cache expiry `#689`, thanks `@sanshi-aaa`, by blocking worker auto-syncs, persisting cross-process cooldowns, and enabling `gzip`/`br`/`deflate` compression.
+- Fix `ls-watchdog` infinite `start_confirmation_timed_out` alerts and false `silent_turn_stalled` warnings during `XHigh` deep thinking and large file writes `#696`, thanks `@zyan6835-ops`.
+- Fix sidebar-only Multi-Account Quota Board swallowing partial `Refresh All` policy warnings, freezing backup account 7D reset countdowns on cached text, and rendering `#ag-sc-toast` offscreen `#693`, thanks `@china-ztl`.
+- Add 4-level Plugin Global Font Size scaling across panels, settings, and sidebar-only boards `#161` thanks `@LW-Arqiu1shz`, and narrow the embedded plugin settings navigation rail `#690` thanks `@TimeseekerKK`, with continued optimizations.
 
 ## v1.2.48 (2027-01-02)
 

@@ -28038,3 +28038,7 @@ html[data-ag-lite-mode="true"] [data-ag-code-collapse-bar="true"] button.ag-cc-b
   background: var(--ag-cc-copy-ok-bg, #2E342B);
   color: var(--ag-cc-copy-ok-fg, #7FB766);
 }
+
+:host([data-ag-panel-font-scale="compact"]) :is(#panel, #panel-tokens, #panel-quota, #overflow-menu, #context-tooltip) { zoom: 0.92; }
+:host([data-ag-panel-font-scale="large"]) :is(#panel, #panel-tokens, #panel-quota, #overflow-menu, #context-tooltip) { zoom: 1.1; }
+:host([data-ag-panel-font-scale="xlarge"]) :is(#panel, #panel-tokens, #panel-quota, #overflow-menu, #context-tooltip) { zoom: 1.2; }

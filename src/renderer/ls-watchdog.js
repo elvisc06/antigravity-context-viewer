@@ -31,6 +31,7 @@ const {
     activeAlertRecoveryTtlMs: 300000,
     dismissSuppressMs: 120000,
     wsInFlightTtlMs: 45000,
+    pendingStartMaxAgeMs: 180000,
     pendingSendMaxAgeMs: 300000,
     ws1006StormWindowMs: 30000,
     ws1006StormThreshold: 3,
@@ -879,6 +880,9 @@ const {
       pruneBoundedMap(dismissedAlerts, 32);
       const anchorKey = makeAlertAnchorKey(payload);
       trackedActiveAlerts.delete(anchorKey);
+      if (payload.kind === 'start_confirmation_timed_out' && pendingStartCascade && !pendingStartCascade.inFlight) {
+        pendingStartCascade = null;
+      }
     }
 
     function noteStartCascadeBegin(opts = {}) {
@@ -936,6 +940,9 @@ const {
           inFlight: opts.rpcInFlight !== false
         });
         return null;
+      }
+      if (pendingStartCascade && cid !== pendingStartCascade.previousRouteId) {
+        pendingStartCascade = null;
       }
       if (compactingByCascade.has(cid)) {
         const cRec = compactingByCascade.get(cid);
@@ -1281,6 +1288,18 @@ const {
       const asyncWaitingSet = toLowerSet(hostLive.asyncWaitingIds);
       const cancelingSet = toLowerSet(hostLive.cancelingIds);
       const archivedSet = toLowerSet(hostLive.archivedIds);
+      if (pendingStartCascade && runningSet.size > 0) {
+        const knownStartSet = new Set((pendingStartCascade.knownCascadeIds || []).map((id) => normalizeCascadeId(id)).filter(Boolean));
+        for (const runCid of runningSet) {
+          if (runCid !== pendingStartCascade.previousRouteId && !knownStartSet.has(runCid)) {
+            const runInfo = lookupHostRawSummary(hostLive, runCid);
+            if (!runInfo || Number(runInfo.stepCount || 0) > 0) {
+              pendingStartCascade = null;
+              break;
+            }
+          }
+        }
+      }
 
       for (const cid of runningSet) {
         const info = lookupHostRawSummary(hostLive, cid);
@@ -1944,51 +1963,50 @@ const {
       const progressSig = scanHydrated ? String(snapshot.progressSig || '') : '';
 
       if (pendingStartCascade) {
-        if (activeCid && activeCid !== pendingStartCascade.previousRouteId) {
+        const startStalledMs = now - pendingStartCascade.startedAtMs;
+        const maxStartAgeMs = Number(cfg.pendingStartMaxAgeMs) > 0 ? Number(cfg.pendingStartMaxAgeMs) : 180000;
+        if ((activeCid && activeCid !== pendingStartCascade.previousRouteId) || startStalledMs > maxStartAgeMs) {
           pendingStartCascade = null;
-        } else {
-          const startStalledMs = now - pendingStartCascade.startedAtMs;
-          if (
-            startStalledMs >= cfg.sendSlaMs
-            && !probeInFlight
-            && (pendingStartCascade.lastProbeAt === 0 || (now - pendingStartCascade.lastProbeAt) >= cfg.probeCooldownMs)
-          ) {
-            pendingStartCascade.lastProbeAt = now;
-            const sentAtMs = pendingStartCascade.startedAtMs;
-            const wsPath = pendingStartCascade.workspacePath || String(snapshot.workspacePath || '');
-            const knownIdsSnapshot = Array.isArray(pendingStartCascade.knownCascadeIds)
-              ? pendingStartCascade.knownCascadeIds.slice()
-              : [];
-            launchProbe({
-              probeMode: 'start_cascade_sla',
-              stalledMs: startStalledMs,
-              sentAtMs,
-              workspacePath: wsPath,
-              knownCascadeIds: knownIdsSnapshot,
-              expectedRunning: true
-            }, (res) => {
-              if (res.state === 'progressing') {
-                pendingStartCascade = null;
-                return;
-              }
-              if (res.state === 'start_confirmation_timed_out' || res.state === 'ls_rpc_unresponsive') {
-                emitAlertRespectingDismiss({
-                  ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
-                  ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
-                  kind: res.state,
-                  matchedPattern: res.matchedPattern || undefined,
-                  previousRouteId: pendingStartCascade?.previousRouteId || activeCid || '',
-                  stalledMs: startStalledMs,
-                  scope: res.scope,
-                  stalledCount: res.fleetStalledCount || 1,
-                  stalledCascadeIds: res.fleetStalledCascadeIds,
-                  detectedAt: nowFn(),
-                  cleared: false
-                }, { emittedByMain: res.emittedByMain === true });
-              }
-            });
-            return { action: 'probed_start_cascade_sla', stalledMs: startStalledMs };
-          }
+        } else if (
+          startStalledMs >= cfg.sendSlaMs
+          && !probeInFlight
+          && (pendingStartCascade.lastProbeAt === 0 || (now - pendingStartCascade.lastProbeAt) >= cfg.probeCooldownMs)
+        ) {
+          pendingStartCascade.lastProbeAt = now;
+          const sentAtMs = pendingStartCascade.startedAtMs;
+          const wsPath = pendingStartCascade.workspacePath || '';
+          const knownIdsSnapshot = Array.isArray(pendingStartCascade.knownCascadeIds)
+            ? pendingStartCascade.knownCascadeIds.slice()
+            : [];
+          launchProbe({
+            probeMode: 'start_cascade_sla',
+            stalledMs: startStalledMs,
+            sentAtMs,
+            workspacePath: wsPath,
+            knownCascadeIds: knownIdsSnapshot,
+            expectedRunning: true
+          }, (res) => {
+            if (res.state === 'progressing') {
+              pendingStartCascade = null;
+              return;
+            }
+            if (res.state === 'start_confirmation_timed_out' || res.state === 'ls_rpc_unresponsive') {
+              emitAlertRespectingDismiss({
+                ...(res.emittedAlertId ? { id: res.emittedAlertId } : {}),
+                ...(res.emittedAnchorKey ? { anchorKey: res.emittedAnchorKey } : {}),
+                kind: res.state,
+                matchedPattern: res.matchedPattern || undefined,
+                previousRouteId: pendingStartCascade?.previousRouteId || activeCid || '',
+                stalledMs: startStalledMs,
+                scope: res.scope,
+                stalledCount: res.fleetStalledCount || 1,
+                stalledCascadeIds: res.fleetStalledCascadeIds,
+                detectedAt: nowFn(),
+                cleared: false
+              }, { emittedByMain: res.emittedByMain === true });
+            }
+          });
+          return { action: 'probed_start_cascade_sla', stalledMs: startStalledMs };
         }
       }
 

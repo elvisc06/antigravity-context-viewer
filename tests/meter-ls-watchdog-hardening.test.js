@@ -1449,3 +1449,132 @@ test('Diagnostic Redaction & IPC Guard: sanitizeProcessCommandLineForDiagnostic 
     /ipcMain\.handle\('context-meter:diag-probe'[\s\S]{0,160}isLocalMainFrameSender\(event\)/
   );
 });
+
+test('Issues #689, #690, #693, #696 & #161 panelFontScale regressions', async (t) => {
+  const http = require('node:http');
+  const zlib = require('node:zlib');
+  const tmp = mkTmpDir(t, 'ag-w101-reg-');
+  const origin = 'http://127.0.0.1:44445';
+  const oldCid = '11111111-1111-4111-8111-111111111111';
+  const newCid = '22222222-2222-4222-8222-222222222222';
+
+  const wdSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/ls-watchdog.js'), 'utf8');
+  const wdSandbox = {};
+  vm.runInNewContext(`${wdSrc}\nglobalThis.__wd = { createLsWatchdogController };`, wdSandbox);
+  let nowVal = 1000000;
+  let probes = 0;
+  const ctrl = wdSandbox.__wd.createLsWatchdogController({
+    now: () => nowVal,
+    monoNow: () => nowVal,
+    checkLsHealth: async (p) => { if (p?.probeMode === 'start_cascade_sla') probes += 1; return { ok: true, state: 'start_confirmation_timed_out', scope: 'single_session' }; }
+  });
+  ctrl.noteStartCascadeBegin({ previousRouteId: oldCid, inFlight: false, nowMs: nowVal });
+  nowVal += 30000;
+  ctrl.tick({ activeRouteId: oldCid, scanHydrated: true });
+  await ctrl.flushActiveProbeForTest();
+  assert.equal(probes, 1);
+  ctrl.noteAlertDismissed({ kind: 'start_confirmation_timed_out', previousRouteId: oldCid });
+  nowVal += 30000;
+  ctrl.tick({ activeRouteId: oldCid, scanHydrated: true });
+  await ctrl.flushActiveProbeForTest();
+  assert.equal(probes, 1);
+
+  ctrl.noteStartCascadeBegin({ previousRouteId: oldCid, inFlight: true, nowMs: nowVal });
+  nowVal += 185000;
+  ctrl.tick({ activeRouteId: oldCid, scanHydrated: true });
+  await ctrl.flushActiveProbeForTest();
+  assert.equal(probes, 1);
+
+  ctrl.noteStartCascadeBegin({ previousRouteId: oldCid, inFlight: true, nowMs: nowVal });
+  ctrl.noteSendBegin({ cascadeId: newCid, nowMs: nowVal + 500 });
+  nowVal += 30000;
+  ctrl.tick({ activeRouteId: oldCid, scanHydrated: true });
+  await ctrl.flushActiveProbeForTest();
+  assert.equal(probes, 1);
+
+  meterMain.resetLsWatchdogStateForTest();
+  const unavail = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { probeMode: 'start_cascade_sla', stalledMs: 30000, sentAtMs: 10000, knownCascadeIds: [newCid] },
+    {
+      now: 40000,
+      probeDelayMs: 0,
+      emitAlert: false,
+      _callRpc: async (m) => {
+        if (m === 'GetAllCascadeTrajectories') throw new Error('HTTP 400 invalid argument');
+        return { workingDirectories: [] };
+      }
+    }
+  );
+  assert.equal(unavail.state, 'probe_unavailable');
+
+  const raceMatched = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { probeMode: 'start_cascade_sla', stalledMs: 30000, sentAtMs: 10000, workspacePath: 'D:\\OldProj', knownCascadeIds: [newCid] },
+    {
+      now: 40000,
+      probeDelayMs: 0,
+      emitAlert: false,
+      _callRpc: async (m) => m === 'GetAllCascadeTrajectories'
+        ? { trajectorySummaries: { [newCid]: { stepCount: 4, createdAt: new Date(10200).toISOString(), workspacePath: 'D:\\NewProj' } } }
+        : { workingDirectories: [] }
+    }
+  );
+  assert.equal(raceMatched.state, 'progressing');
+  assert.equal(raceMatched.matchedCascadeId, newCid);
+
+  const xhighWait = await meterMain.checkLanguageServerHealthAndSilentHang(
+    origin,
+    { cascadeId: newCid, stalledMs: 167000, lastStepCount: 6, expectedRunning: true, activeModel: 'Gemini Neon (XHigh)' },
+    {
+      now: 200000,
+      probeDelayMs: 0,
+      emitAlert: false,
+      _callRpc: async (m) => m === 'GetCascadeTrajectory'
+        ? { status: 'CASCADE_RUN_STATUS_RUNNING', numTotalSteps: 6 }
+        : { steps: [{ type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE', status: 'CORTEX_STEP_STATUS_DONE', plannerResponse: { response: 'ok' } }] }
+    }
+  );
+  assert.equal(xhighWait.state, 'healthy');
+  assert.equal(xhighWait.requiredThresholdMs, 210000);
+
+  const gzipServer = http.createServer((req, res) => {
+    assert.match(String(req.headers['accept-encoding'] || ''), /gzip/);
+    res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip' });
+    res.end(zlib.gzipSync(Buffer.from(JSON.stringify({ 'gemini/gemini-2.5-pro': { litellm_provider: 'gemini', input_cost_per_token: 0.00000125, output_cost_per_token: 0.00001 } }))));
+  });
+  await new Promise((r) => gzipServer.listen(0, '127.0.0.1', r));
+  t.after(() => gzipServer.close());
+  const feedUrl = `http://127.0.0.1:${gzipServer.address().port}/prices.json`;
+  const syncRes = await collector.syncPricingCatalogAsync({
+    stateDir: tmp,
+    force: true,
+    skipReprice: true,
+    modelsDevUrl: feedUrl,
+    liteLlmUrl: feedUrl
+  });
+  assert.equal(syncRes.ok, true);
+  assert.ok(syncRes.modelCount >= 1);
+
+  const sidecarJs = fs.readFileSync(path.join(ROOT, 'sidecars/panel/sidecar-ui.js'), 'utf8');
+  const sidecarCss = fs.readFileSync(path.join(ROOT, 'sidecars/panel/sidecar-ui.css'), 'utf8');
+  assert.match(sidecarCss, /\.ag-sc-toast\s*\{[\s\S]*?position:\s*fixed;/);
+  const fnMatch = sidecarJs.match(/function formatSidecarCompactCountdown[\s\S]*?function resolveSidecarResetDisplay[\s\S]*?\n  \}/);
+  assert.ok(fnMatch);
+  const scBox = { Date, Math, Number, String };
+  vm.runInNewContext(`${fnMatch[0]}\nglobalThis.__resetDisp = resolveSidecarResetDisplay;`, scBox);
+  const baseNow = Date.parse('2027-01-02T12:00:00Z');
+  const liveDisp = scBox.__resetDisp({
+    countdownText: '4天9小时',
+    resetTimeIso: new Date(baseNow + (2 * 86400 + 8 * 3600 + 120) * 1000).toISOString()
+  }, baseNow);
+  assert.notEqual(liveDisp, '4天9小时');
+  assert.match(liveDisp, /2/);
+
+  const settingsUiSrc = fs.readFileSync(path.join(ROOT, 'src/renderer/context-settings-ui.js'), 'utf8');
+  assert.match(settingsUiSrc, /grid-template-columns:\s*clamp\(146px,\s*16\.5vw,\s*166px\)\s+minmax\(0,\s*1fr\)/);
+  assert.match(settingsUiSrc, /data-ag-ns-seg="panelFontScale"/);
+  const saveFontRes = collector.savePluginSettings({ panelFontScale: 'large' }, tmp);
+  assert.equal(saveFontRes.ok, true);
+  assert.equal(collector.getPluginSettings(tmp).panelFontScale, 'large');
+});

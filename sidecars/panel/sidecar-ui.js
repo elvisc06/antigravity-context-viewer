@@ -1980,11 +1980,10 @@
 
   function resolveSidecarResetDisplay(target, nowMs = Date.now()) {
     if (!target || typeof target !== 'object') return '';
-    const explicit = String(target.resetText || target.countdownText || '').trim();
-    if (explicit) return explicit;
     const resetMs = resolveSidecarResetMs(target);
     if (resetMs > nowMs) return formatSidecarCompactCountdown(resetMs - nowMs);
-    return '';
+    if (resetMs > 0) return '';
+    return String(target.resetText || target.countdownText || '').trim();
   }
 
   function resolveQuotaBarColor(pct) {
@@ -2156,7 +2155,7 @@
     let succeeded = false;
     try {
       const out = await taskFn();
-      succeeded = out !== false && (!out || out.ok !== false || out.partialOk === true);
+      succeeded = out !== false && (!out || (out.ok !== false && !(out.partialOk && Number(out.failCount) > 0)));
       return out;
     } catch (err) {
       showToast(st('sidecar.opFailed', { err: err?.message || err }, `Error: ${err?.message || err}`));
@@ -2603,6 +2602,9 @@
   function applySnapshot(snap) {
     if (!snap || snap.ok === false) return false;
     latestSnapshot = snap;
+    const pScale = String(snap?.settings?.panelFontScale || snap?.settings?.uiPreferences?.panelFontScale || 'standard');
+    const zVal = pScale === 'compact' ? '0.92' : pScale === 'large' ? '1.1' : pScale === 'xlarge' ? '1.2' : '';
+    try { if (document?.body?.style) document.body.style.zoom = zVal; } catch { }
     applyStaticSidecarI18n(snap);
     renderContext(snap.scan);
     renderQuota(snap.quota);
@@ -2670,8 +2672,9 @@
           route: '/accounts-action',
           body: { action: 'refresh_quota', force: true, manual: true }
         }));
-        if (!out?.ok && !out?.partialOk) {
-          showToast(st('sidecar.opFailed', { err: out?.error || '' }));
+        if (!out?.ok) {
+          const partialMsg = out?.partialOk && out?.error ? String(out.error) : st('sidecar.opFailed', { err: out?.error || '' });
+          showToast(partialMsg);
         }
         await refreshSnapshot({ bypassCache: true, manualQuota: true });
         return out;
